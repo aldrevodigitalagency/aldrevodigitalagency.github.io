@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Gestione dolciaria demo",
-  "short_name": "Dolciaria",
+  "name": "Magazzino esterno demo",
+  "short_name": "Magazzino est.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",
