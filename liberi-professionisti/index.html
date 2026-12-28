@@ -183,6 +183,7 @@ button:hover,.sm:hover,.btn:hover{filter:brightness(.97)}select,label input[type
 <button type="button" data-tab="oggi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.500 12 4l9 7.500M5.500 10v10h13V10M10 20v-6h4v6"/></svg>Oggi</button>
 <button type="button" data-tab="agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Agenda</button>
 <button type="button" data-tab="clienti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.300"/></svg><span id="tabCl">Clienti</span></button>
+<button type="button" data-tab="messaggi" class=pc><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>Messaggi</button>
 <button type="button" data-tab="preventivi" class=pc><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 12h7M9 16h7"/></svg>Preventivi</button>
 <button type="button" data-tab="listino" class=pc><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.500" cy="8" r="1.300"/></svg>Servizi e prezzi</button>
 <p>Conti</p><button type="button" data-tab="incassi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="3"/><circle cx="12" cy="12.500" r="2.500"/><path d="M6 10v5M18 10v5"/></svg>Incassi</button>
@@ -462,6 +463,18 @@ function scForm(s){const isNew=!s;s=s||{desc:'',date:addD(today(),7),amount:'',c
 function fatta(s){s.fatto=true;let e=null;if(s.amount&&!s.fisco){e={id:uid(),date:today(),desc:s.desc,cat:s.cat||'Altro',amount:s.amount,photo:''};S.ex.push(e)}
  render();toast(e?'Fatto: spesa di '+eur0(s.amount)+' registrata':'Scadenza segnata come fatta',()=>{s.fatto=false;if(e)S.ex.splice(S.ex.indexOf(e),1)})}
 
+V.messaggi=()=>{const t=today(),pross=S.appts.filter(a=>a.date>t&&!a.paid&&cl(a.client)).sort(perOra),g=pross[0]?.date,pm=pross.filter(a=>a.date===g);
+ const sl=S.clients.map(c=>[c,clientStats(c.id)]).filter(x=>x[1].due>0).sort((a,b)=>b[1].due-a[1].due),pv=S.prev.filter(p=>p.stato==='bozza'&&cl(p.client));
+ const ult=S.clients.flatMap(c=>(c.msg||[]).map(m=>[c,m])).sort((a,b)=>b[1].d.localeCompare(a[1].d)).slice(0,8);
+ const l=x=>`<div class="list fare">${x.map(([n,d,m,b])=>`<div class="li"><span class="tx"><b>${esc(n)}</b><p>${esc(d)}</p></span>${m?`<button type="button" class="sm" data-msg="${esc(m)}">${b}</button>`:''}</div>`).join('')}</div>`;
+ return `<h1>Messaggi</h1><p class="sub">Testi già scritti: li controlli e li mandi per email, Gmail o WhatsApp.</p>
+ <h2>Promemoria${g?' per '+esc(longDate(g).replace(/^./,x=>x.toLowerCase())):''}</h2>${pm.length?l(pm.map(a=>[cl(a.client).name,a.time+' · '+a.service,'prom:'+a.id,'Promemoria'])):empty('Nessun promemoria','Non ci sono appuntamenti in programma.')}
+ <h2>Pagamenti da sollecitare</h2>${sl.length?l(sl.map(([c,x])=>[c.name,'Deve ancora pagare '+eur0(x.due),'soll:'+c.id,'Sollecita'])):empty('Tutto pagato','Nessuno deve ancora pagare.')}
+ ${pv.length?`<h2>Preventivi da inviare</h2>${l(pv.map(p=>[cl(p.client).name,'Preventivo n. '+p.num+' · '+eur0(totPrev(p)),'prev:'+p.id,'Invia']))}`:''}
+ <h2>Ultimi preparati</h2>${ult.length?l(ult.map(([c,m])=>[c.name,m.t+' via '+m.v+' · '+shortDate(m.d)])):empty('Ancora nessuno','Qui compaiono i messaggi che prepari.')}`};
+function msgNuovo(){if(!S.clients.length){toast('Prima aggiungi un nome in '+P().tp);return}
+ sheet('Nuovo messaggio',`<label for="mc">A chi scrivi?</label><select class="f" id="mc" name="client">${S.clients.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>opt(c.id,c.name,'')).join('')}</select><div class="bar2"><button type="submit" class="btn pri" value="ok">Scrivi il messaggio</button></div>`,fd=>{const id=fd.get('client');setTimeout(()=>msgForm('lib',id),280)})}
+
 V.listino=()=>{const y=today().slice(0,4);return `<h1>Servizi e prezzi</h1><p class="sub">Durata e prezzo si compilano da soli quando fissi un appuntamento o fai un preventivo.</p>
  <h2>Il tuo listino</h2>${S.serv.length?`<div class="list">${S.serv.map(s=>{const l=S.appts.filter(a=>a.service===s.n&&a.paid&&a.date.startsWith(y));return `<button type="button" class="li" data-esv="${s.id}"><i class="pt ${tinta(s.n)}" style="width:16px;height:16px;border-radius:5px"></i><span class="tx"><b>${esc(s.n)}</b><p>${s.dur} min · ${l.length} volte nel ${y}, ${eur0(somma(l))}</p></span><span class="amt">${eur0(s.price)}</span></button>`}).join('')}</div>`:empty('Listino vuoto','Aggiungi il primo servizio con il pulsante +.')}`};
 function svForm(s){const isNew=!s,vecchio=s?.n;s=s||{n:'',dur:60,price:''};
@@ -483,9 +496,9 @@ function render(){if(S.tab!=='clienti')q='';const f=document.activeElement,fd=f&
  document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.tab===S.tab;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
  $('#tabCl').textContent=P().tp;
  $('#biz').textContent=S.biz||P().l;
- const nf={oggi:'Appuntamento',agenda:'Appuntamento',clienti:cap(P().t),spese:'Spesa',preventivi:'Preventivo',scadenze:'Scadenza',listino:'Servizio'}[S.tab];
+ const nf={oggi:'Appuntamento',agenda:'Appuntamento',clienti:cap(P().t),spese:'Spesa',preventivi:'Preventivo',scadenze:'Scadenza',listino:'Servizio',messaggi:'Messaggio'}[S.tab];
  $('#fab').style.display=nf?'':'none';$('#fab em').textContent=nf||'';$('#fab').setAttribute('aria-label','Aggiungi '+(nf||'').toLowerCase());
- $('#altro').classList.toggle('on',['preventivi','listino','spese','scadenze','riepilogo'].includes(S.tab));
+ $('#altro').classList.toggle('on',['messaggi','preventivi','listino','spese','scadenze','riepilogo'].includes(S.tab));
  if(S.tab==='clienti'){const i=$('#q');i.oninput=()=>{q=i.value;$('#clist').innerHTML=clList()}}
  save()}
 
@@ -601,7 +614,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data
  else if(d.esv){const s=S.serv.find(x=>x.id===d.esv);if(s)svForm(s)}
  else if(d.eex){const x=S.ex.find(y=>y.id===d.eex);if(x)exForm(x)}
 });
-$('#fab').onclick=()=>({clienti:clForm,spese:exForm,preventivi:prForm,scadenze:scForm,listino:svForm}[S.tab]||apForm)();
+$('#fab').onclick=()=>({clienti:clForm,spese:exForm,preventivi:prForm,scadenze:scForm,listino:svForm,messaggi:msgNuovo}[S.tab]||apForm)();
 $('#altro').onclick=()=>{sheet('Altro',`<div class="menu">${[...document.querySelectorAll('#tabs .pc')].map(b=>`<button type="button" data-tab="${b.dataset.tab}">${b.innerHTML}</button>`).join('')}</div>`,null);$('#shB').onclick=e=>{if(e.target.closest('.menu [data-tab]')){torna=null;closeSheet()}}};
 let tema=leggi(KEY+':tema');const mettiTema=()=>{if(tema)document.documentElement.dataset.theme=tema;document.querySelector('meta[name=theme-color]').content=getComputedStyle($('.top')).backgroundColor};
 $('#tema').onclick=()=>{const scuro=tema?tema==='dark':matchMedia('(prefers-color-scheme:dark)').matches;tema=scuro?'light':'dark';MEM[KEY+':tema']=tema;try{localStorage.setItem(KEY+':tema',tema)}catch(e){}mettiTema()};mettiTema();
