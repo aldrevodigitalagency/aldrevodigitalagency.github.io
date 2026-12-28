@@ -390,6 +390,10 @@ table.t { width: 100%; border-collapse: collapse; }
 .aldrevo{position:relative;display:inline-flex;align-items:center;gap:6px;flex:none;width:max-content;background:#fff;color:#4a4f52;border-radius:6px;padding:4px 8px;font-size:12px;line-height:1;text-decoration:none;cursor:pointer}
 .aldrevo img{display:block;width:96px;height:21px}.aldrevo::after{content:"";position:absolute;inset:-8px 0}.aldrevo:hover{box-shadow:0 0 0 1px #93711f}.aldrevo:focus-visible{outline:2px solid #93711f;outline-offset:2px}
 .side-foot .aldrevo{margin-top:10px}.brand .aldrevo{display:none}@media(max-width:860px){.brand{display:flex;align-items:center;justify-content:space-between;gap:10px}.brand .aldrevo{display:inline-flex}.brand .aldrevo span{display:none}}
+
+/* richiesta su WhatsApp: scuro e oro come la card, uguale in tutte le demo */
+.voglio{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;box-sizing:border-box;min-height:44px;padding:4px 13px;background:#0B0C10;color:#F0D791;border:1px solid #D9BC72;border-radius:10px;font-size:14px;line-height:1.15;text-decoration:none;white-space:nowrap;cursor:pointer}.voglio svg{flex:none;width:17px;height:17px;color:inherit}.voglio b{font-weight:700;color:inherit}.voglio i{font-style:normal}.voglio:hover{background:#23242c}.voglio:focus-visible{outline:3px solid #93711f;outline-offset:2px}@media(max-width:900px){.voglio i{display:none}}@media(max-width:430px){.voglio{padding:4px 10px;gap:5px}}@media print{.voglio{display:none!important}}
+.demo-bar .voglio{order:1;margin-left:auto;min-height:36px}.demo-bar #dm-reset{order:2;margin-left:0}@media(max-width:1300px){.demo-bar .voglio i{display:none}}@media(min-width:861px) and (max-width:1300px){.demo-bar .long{display:none}.demo-bar .short{display:inline}}@media(max-width:860px){.demo-bar>span{grid-column:1/4!important;align-self:center}.demo-bar .voglio{order:0;margin:0;min-height:44px;padding:4px}.demo-bar .voglio svg{display:none}}
 </style>
 </head>
 <body>
@@ -452,7 +456,7 @@ table.t { width: 100%; border-collapse: collapse; }
           </div>
         </div>
       </header>
-      <div class="demo-bar"><span><b>Demo.</b> <span class="long">Prova a leggere un codice</span><span class="short">Prova</span>:</span><button class="btn sm" data-try="product">Articolo</button><button class="btn sm" data-try="pallet">Pedana</button><button class="btn sm" data-try="zone">Corsia</button><button class="btn sm" id="dm-reset">Ricomincia</button></div>
+      <div class="demo-bar"><span><b>Demo.</b> <span class="long">Prova a leggere un codice</span><span class="short">Prova</span>:</span><a class="voglio" href="https://wa.me/393512980658?text=Ciao%20Leonardo%2C%20ho%20provato%20la%20demo%20%22Gestionale%20logistica%22%20e%20la%20vorrei%20per%20la%20mia%20attivit%C3%A0." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.400-4A8 8 0 1 1 8.500 19z"/></svg><b>Lo voglio<i> per la mia attività</i></b></a><button class="btn sm" data-try="product">Articolo</button><button class="btn sm" data-try="pallet">Pedana</button><button class="btn sm" data-try="zone">Corsia</button><button class="btn sm" id="dm-reset">Ricomincia</button></div>
       <section id="view" class="view"></section>
     </main>
     <aside class="phone hidden" id="phone"><div class="phone-h"><span><b>Terminale del magazziniere</b>Quello che fa qui aggiorna subito il gestionale</span><button class="x" id="phone-x" aria-label="Chiudi il terminale">×</button></div></aside>
