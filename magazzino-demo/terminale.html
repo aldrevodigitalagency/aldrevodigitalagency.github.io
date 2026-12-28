@@ -485,7 +485,7 @@ function modal({ title, body, footer = '', wide = false, onClose }) {
   $('#modal-root').appendChild(bg);
   const m = bg.querySelector('.modal');
   m.close = close;
-  setTimeout(() => { const f = m.querySelector('[autofocus], input, select'); f && f.focus(); }, 30);
+  setTimeout(() => { const f = m.querySelector('[autofocus], input, select'); f && !(innerWidth <= 860 && matchMedia('(pointer: coarse)').matches) && f.focus(); }, 30);
   return m;
 }
 function confirmBox(text, okLabel = 'Conferma') {
