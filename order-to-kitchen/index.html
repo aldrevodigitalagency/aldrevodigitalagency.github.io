@@ -149,6 +149,12 @@ button,.prod,.chip,nav a{touch-action:manipulation;-webkit-tap-highlight-color:t
  .ov{padding:0}.sheet{border-radius:22px 22px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom));max-height:92vh}
 }
 
+/* --- WhatsApp Business --- */
+.wa .row>h3{flex:2 1 300px}.wa .row{align-items:center}.badge{font-family:Figtree,sans-serif;vertical-align:middle}
+.chats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin-top:16px;align-items:start}
+.chat{background:var(--bg);border-radius:14px;padding:12px;display:grid;gap:8px}.chat .testa{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.chat p{margin:0;padding:8px 12px;border-radius:12px;overflow-wrap:anywhere;font-size:15px}.chat .cli{background:var(--pan);margin-right:24px}.chat .noi{background:light-dark(#d3eadf,#1d4a3d);margin-left:24px}.chat small{color:var(--mut);white-space:nowrap}.chat .noi small{color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* --- barra della demo --- */
 .ord li small{font-size:16px;color:var(--ink)}.ord button:not(.mus):not(.pri):not(.ghost){background:var(--bg)}.quick button{white-space:nowrap;padding:8px 4px}#toast{width:max-content}.kpi .big{font-size:clamp(24px,2.5vw,32px)}
 #prova{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:#0d1a16;color:#eef5f2;padding:8px max(4vw,14px);font-size:14px}
@@ -235,7 +241,7 @@ const leggi=k=>{try{return localStorage.getItem(k)??MEMO[k]??null}catch(e){retur
 const scrivi=(k,v)=>{MEMO[k]=v;localStorage.setItem(k,v)};
 let tipo=leggi(KS);if(!ESEMPI[tipo])tipo='truck';
 const chiave=()=>KS+':'+tipo;
-function seed(){const e=structuredClone({...ESEMPI[tipo],msg:0});return{nome:e.nome,mis:e.mis,stock:e.stock,menu:e.menu,extras:e.extras,ings:e.ings,loc:e.loc,orders:[],num:{day:dayKey(),n:0},autoMsg:true}}
+function seed(){const e=structuredClone({...ESEMPI[tipo],msg:0});return{nome:e.nome,mis:e.mis,stock:e.stock,menu:e.menu,extras:e.extras,ings:e.ings,loc:e.loc,orders:[],num:{day:dayKey(),n:0},autoMsg:true,wa:{on:false,conf:true,pronto:true,n:0,chat:[]}}}
 
 const fra=min=>{const d=new Date(Date.now()+min*60000);return d.getDate()===new Date().getDate()?z(d.getHours())+':'+z(d.getMinutes()):''};
 // Vendite dei giorni scorsi più qualche ordine in corso adesso
@@ -267,7 +273,7 @@ function rinfresca(){
 const BASE=()=>S.mis?.base||'Pane';
 let S=null;
 function carica(){S=null;try{S=JSON.parse(leggi(chiave()))}catch(e){}
- if(!S||!Array.isArray(S.menu)||!S.mis){S=seed();vendite()}else rinfresca()}
+ if(!S||!Array.isArray(S.menu)||!S.mis){S=seed();vendite()}else rinfresca();if(!S.wa||!Array.isArray(S.wa.chat))S.wa=seed().wa}
 carica();
 let saveOk=true;
 const save=()=>{try{scrivi(chiave(),JSON.stringify(S));saveOk=true}catch(e){saveOk=false}};
@@ -478,6 +484,37 @@ function parseMsg(raw){
  res.unknown=[...new Set(leftovers.join(' ').split(/[^a-z']+/).filter(w=>w.length>=4&&!STOP.has(w)&&!/^\d+$/.test(w)))];
  return res}
 
+// ---- WhatsApp Business: nella demo collegamento, messaggi e risposte sono simulati ----
+let waFoglio=false,waT=null,chatIn=null;
+const ARRIVI={
+ truck:[['Marco',h=>`Ciao sono Marco, vorrei 2 cheeseburger e una birra. Passo alle ${h}`],['Elisa',()=>'Ciao, sono Elisa! 2 hamburger e delle patatine dolci, si può?'],['Davide',h=>`Sono Davide, un panino su misura con ciabatta, salsiccia e provola più 1 acqua. Passo alle ${h}`],['Irene',h=>`Ciao, sono Irene, vorrei 2 hot dog. Passo alle ${h}`]],
+ bar:[['Giulia',h=>`Buongiorno, sono Giulia. 3 cappuccini e 2 cornetti alla crema. Passo alle ${h}`],['Fabio',()=>'Salve, sono Fabio: 2 tramezzini e una centrifuga, si può?'],['Marta',h=>`Sono Marta, un toast su misura con pane bianco, cotto e fontina più 1 spremuta. Passo alle ${h}`],['Nicola',h=>`Ciao, sono Nicola, vorrei 2 muffin. Passo alle ${h}`]],
+ gelato:[['Luca',h=>`Ciao sono Luca, 2 frappè e un'acqua. Passo alle ${h}`],['Chiara',()=>'Ciao, sono Chiara! 2 ghiaccioli e una crepe, si può?'],['Pietro',h=>`Sono Pietro, un gelato su misura con vaschetta, pistacchio e limone. Passo alle ${h}`],['Silvia',h=>`Ciao, sono Silvia, vorrei 2 affogati. Passo alle ${h}`]]};
+const chatDi=id=>S.wa.chat.find(c=>c.id===id),rispondi=(c,t)=>c.msgs.push({da:'n',t,ts:Date.now()});
+const chiaro=r=>r&&r.lines.length&&!r.unknown.length&&!r.notes.length&&!stockMissing(r.lines).length;
+function legaChat(id,o){const c=chatDi(id);if(!c)return;c.ord=o.id;o.chat=c.id;
+ if(S.wa.on&&S.wa.conf)rispondi(c,`Ciao ${o.cname||c.nome}, ordine n. ${o.num} ricevuto: ${o.lines.map(l=>l.qty+' '+l.name).join(', ')}. Totale ${eur(o.total)}.${o.ctime?' Ti aspettiamo alle '+o.ctime+'.':''}`);save()}
+function slegaChat(o){const c=o.chat&&chatDi(o.chat);if(c){c.ord=null;const i=c.msgs.findLastIndex(m=>m.da==='n');if(i>=0)c.msgs.splice(i,1);save()}}
+function avvisaPronto(o){const c=o.chat&&chatDi(o.chat);if(c&&S.wa.on&&S.wa.pronto&&!c.avvisato){c.avvisato=true;rispondi(c,`${o.cname||c.nome}, il tuo ordine n. ${o.num} è pronto. Puoi venire a ritirarlo.`);return true}}
+function arriva(){
+ if(!S.wa.on)return;const L=ARRIVI[tipo],[nome,f]=L[S.wa.n++%L.length],t=f(fra(40)||'23:59'),c={id:uid(),nome,ts:Date.now(),msgs:[{da:'c',t,ts:Date.now()}],ord:null};
+ S.wa.chat.unshift(c);S.wa.chat=S.wa.chat.slice(0,12);const r=parseMsg(t);let m='Nuovo messaggio di '+nome+': da controllare';
+ if(S.autoMsg&&chiaro(r)){const o=registerOrder(r.lines,{src:'msg',cname:r.name||nome,ctime:r.time,cphone:r.phone,pay:'todo',given:null});legaChat(c.id,o);m=`Da WhatsApp: ordine n. ${o.num} di ${o.cname} in cucina`}
+ save();if(!editing&&!builder&&!waFoglio)render();toast(m)}
+const daControllare=()=>S.wa.chat.filter(c=>!c.ord&&dayKey(new Date(c.ts))===dayKey());
+function vWa(){const w=S.wa;
+ if(!w.on)return `<div class="card wa"><h3>WhatsApp Business</h3><p>Collega il numero dell'attività: gli ordini arrivano qui da soli, senza copiare e incollare.</p><button class="pri" data-act="waopen">Collega WhatsApp Business</button></div>`;
+ const st=c=>{const o=S.orders.find(x=>x.id===c.ord);return o?`Ordine n. ${o.num}, ${{prep:'in preparazione',ready:'pronto',done:'consegnato',void:'annullato'}[o.status]}`:''};
+ return `<div class="card wa"><div class="row"><h3 style="margin:0">WhatsApp Business <span class="badge">Collegato, simulazione</span></h3><button class="mus" data-act="waarr">Simula un messaggio in arrivo</button><button class="ghost" data-act="waopen">Impostazioni</button></div>
+ ${w.chat.length?`<div class="chats">${w.chat.map(c=>{const s=st(c);return `<article class="chat"><div class="testa"><b>${esc(c.nome)}</b><span class="${s?'okc':'low'}">${s||'Da controllare'}</span></div>${c.msgs.map(m=>`<p class="${m.da==='n'?'noi':'cli'}"><span class="sr">${m.da==='n'?'Risposta automatica: ':'Cliente: '}</span>${esc(m.t)} <small>${hhmm(m.ts)}</small></p>`).join('')}${s?'':`<button class="pri" data-act="wactl" data-id="${esc(c.id)}">Controlla e registra</button>`}</article>`}).join('')}</div>`:'<div class="empty" role="status">In attesa di messaggi. Il primo di prova arriva tra poco.</div>'}</div>`}
+function foglioWa(){const w=S.wa;$('#sheet').innerHTML=`<div class="ov" data-act="waclose"><div class="sheet" role="dialog" aria-modal="true" aria-label="WhatsApp Business"><h2>WhatsApp Business</h2>
+ <p style="margin:0">L'attività tiene il suo numero e continua a usare WhatsApp Business sul telefono. I messaggi dei clienti arrivano anche qui.</p>
+ <label class="tog"><input type="checkbox" data-wa="auto" ${S.autoMsg?'checked':''}> Manda da soli in cucina gli ordini chiari</label>
+ <label class="tog"><input type="checkbox" data-wa="conf" ${w.conf?'checked':''}> Rispondi con la conferma e il totale</label>
+ <label class="tog"><input type="checkbox" data-wa="pronto" ${w.pronto?'checked':''}> Avvisa il cliente quando l'ordine è pronto</label>
+ <div class="warnbox"><b>Questa è una prova.</b> Nessun account viene collegato e nessun messaggio parte davvero. Nella versione per la tua attività il numero si collega con il tuo account Meta. Meta può far pagare le risposte automatiche.</div>
+ <div class="row">${w.on?'<button class="ghost" data-act="waoff">Scollega</button><button class="pri" data-act="waclose">Fatto</button>':'<button class="ghost" data-act="waclose">Annulla</button><button class="pri" data-act="waon">Collega in prova</button>'}</div></div></div>`}
+
 function msgPreview(){
  const r=md.res;if(!r||!md.text.trim())return '<h3>Riepilogo ordine</h3><div class="empty">Incolla un messaggio: il riepilogo appare qui.</div>';
  const miss=stockMissing(r.lines),t=r.lines.reduce((a,l)=>a+unit(l)*l.qty,0);
@@ -493,7 +530,9 @@ function msgPreview(){
  <div class="row"><button class="ghost" data-act="mcart" ${r.lines.length?'':'disabled'}>Apri in cassa per modificare</button><button class="pri" data-act="mreg" ${r.lines.length&&!miss.length?'':'disabled'}>Registra e manda in cucina</button></div>`}
 function vMsg(){
  const rec=S.orders.filter(o=>o.day===dayKey()&&o.src==='msg').sort((a,b)=>b.ts-a.ts);
- return `<h2 style="font-size:30px;margin-bottom:6px">Ordini da messaggio</h2>
+ return `<h2 style="font-size:30px;margin-bottom:14px">Ordini da messaggio</h2>
+ ${vWa()}
+ <h3 class="cat" id="incolla">${S.wa.on?"Controlla o incolla un messaggio":"Oppure incolla un messaggio"}</h3>
  <p class="muted">Incolla il messaggio del cliente (WhatsApp, SMS, Instagram): il sistema riconosce prodotti, quantità, varianti, prodotti su misura, nome, orario e telefono, e lo manda in cucina.</p>
  <div class="two"><div>
   <label for="mtext">Messaggio del cliente</label><textarea id="mtext" rows="8" placeholder="Incolla qui il messaggio">${esc(md.text)}</textarea>
@@ -505,13 +544,13 @@ function vMsg(){
 function doParse(){md.res=md.text.trim()?parseMsg(md.text):null;if(md.res){md.name=md.res.name;md.time=md.res.time;md.phone=md.res.phone}const el=$('#mprev');if(el)el.innerHTML=msgPreview()}
 function regMsg(auto){const r=md.res;if(!r||!r.lines.length)return;const miss=stockMissing(r.lines);if(miss.length){toast('Scorte finite: '+miss.join(', '));return}
  const o=registerOrder(r.lines,{src:'msg',cname:md.name.trim(),ctime:md.time,cphone:md.phone.trim(),pay:md.pay,given:null});
- const keep={...md};md={text:'',res:null,name:'',time:'',phone:'',pay:'todo'};render();
- toast(`${auto?'Registrato da solo: ordine':'Ordine'} n. ${o.num}${o.cname?' di '+o.cname:''} in cucina`,()=>{if(undoOrder(o)){md=keep;render()}})}
+ const ch=md.chat;if(ch)legaChat(ch,o);const keep={...md};md={text:'',res:null,name:'',time:'',phone:'',pay:'todo'};render();
+ toast(`${auto?'Registrato da solo: ordine':'Ordine'} n. ${o.num}${o.cname?' di '+o.cname:''} in cucina`,()=>{if(undoOrder(o)){slegaChat(o);md=keep;render()}})}
 
 const views={messaggi:vMsg,ingredienti:vIng,cassa:vCassa,coda:vCoda,scorte:vScorte,report:vReport,menu:vMenu,posizione:vPos};
 let route='cassa';
 function render(){
- const y=scrollY,f=document.activeElement,fd=f&&f.dataset&&f.dataset.act?{...f.dataset}:null;
+ const y=scrollY,f=document.activeElement,fd=f&&f.dataset&&f.dataset.act?{...f.dataset}:null;ultimo=fd;
  $('#app').innerHTML=views[route]();
  if(route==='posizione')$('#msg').textContent=locMsg();
  if(route==='messaggi')$('#tmpl').textContent=tmpl();
@@ -520,7 +559,7 @@ function render(){
  const low=lowList().length,b=$('#lowBadge');b.hidden=!low;b.textContent=low+(low===1?' scorta da riordinare':' scorte da riordinare');
  const prep=S.orders.filter(o=>o.day===dayKey()&&o.status==='prep').length;
  document.querySelector('#nav a[data-r=coda]').textContent='Cucina'+(prep?` (${prep})`:'');
- const mq=S.orders.filter(o=>o.day===dayKey()&&o.src==='msg'&&o.status==='prep').length;document.querySelector('#nav a[data-r=messaggi]').textContent='Messaggi'+(mq?` (${mq})`:'');
+ const mq=S.orders.filter(o=>o.day===dayKey()&&o.src==='msg'&&o.status==='prep').length+daControllare().length;document.querySelector('#nav a[data-r=messaggi]').textContent='Messaggi'+(mq?` (${mq})`:'');
 
  renderSheet();rifinisci();scrollTo(0,y);
  if(fd&&!document.querySelector('.sheet')){const n=[...document.querySelectorAll(`[data-act="${fd.act}"]`)].find(b=>b.dataset.id===fd.id&&b.dataset.k===fd.k&&b.dataset.v===fd.v);if(n)n.focus({preventScroll:true})}
@@ -533,13 +572,14 @@ function go(){const h=location.hash.slice(1);route=views[h]?h:'cassa';pending=nu
 addEventListener('hashchange',go);
 
 // ---- foglio varianti ----
-let foglio=false,prima=null;
+let foglio=false,prima=null,ultimo=null;
 function renderSheet(){const v=document.activeElement?.dataset,c=v&&v.act?{act:v.act,v:v.v}:null;disegnaFoglio();const s=document.querySelector('.sheet');
- if(s){if(!foglio)prima=c;const b=foglio&&c&&[...s.querySelectorAll('[data-act]')].find(x=>x.dataset.act===c.act&&x.dataset.v===c.v);s.tabIndex=-1;(b||s).focus({preventScroll:true})}
+ if(s){if(!foglio)prima=c||ultimo;const b=foglio&&c&&[...s.querySelectorAll('[data-act]')].find(x=>x.dataset.act===c.act&&x.dataset.v===c.v);s.tabIndex=-1;(b||s).focus({preventScroll:true})}
  else if(foglio&&prima){document.querySelector(`[data-act="${prima.act}"]`)?.focus({preventScroll:true});prima=null}
  foglio=!!s}
 function disegnaFoglio(){
  if(builder){renderBuilder();return}
+ if(waFoglio){foglioWa();return}
  const el=$('#sheet'),l=cart.find(c=>c.key===editing),m=l&&M(l.menuId);
  if(!l||!m){el.innerHTML='';editing=null;return}
  el.innerHTML=`<div class="ov" data-act="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(m.name)}">
@@ -591,12 +631,13 @@ function confirmOrder(){
  if(pay==='cash'&&given&&num(given)<t){toast('Il contante ricevuto non basta');return}
  const nb=src!=='banco';
  const o=registerOrder(cart,{src,cname:cname.trim(),ctime:nb?ctime:'',cphone:nb?cphone.trim():'',cnote:nb?cnote.trim():'',pay,given:pay==='cash'?num(given)||t:null});
+ if(chatIn)legaChat(chatIn,o);const eraChat=chatIn;chatIn=null;
  const restore={cart,src,cname,ctime,cphone,cnote,pay,given};
  cart=[];src='banco';cname='';ctime='';cphone='';cnote='';given='';pay='cash';render();
- toast(`Ordine n. ${o.num} in cucina`,()=>{if(undoOrder(o)){({cart,src,cname,ctime,cphone,cnote,pay,given}=restore);render()}})}
+ toast(`Ordine n. ${o.num} in cucina`,()=>{if(undoOrder(o)){slegaChat(o);chatIn=eraChat;({cart,src,cname,ctime,cphone,cnote,pay,given}=restore);render()}})}
 
 function demo(){vendite();save();render();toast('Dati di prova caricati: le scorte non sono state toccate')}
-function svuota(){cart=[];builder=null;editing=null;pending=null;src='banco';cname=ctime=cphone=cnote=given='';pay='cash';repDay=dayKey();md={text:'',res:null,name:'',time:'',phone:'',pay:'todo'}}
+function svuota(){clearTimeout(waT);waFoglio=false;chatIn=null;cart=[];builder=null;editing=null;pending=null;src='banco';cname=ctime=cphone=cnote=given='';pay='cash';repDay=dayKey();md={text:'',res:null,name:'',time:'',phone:'',pay:'todo'}}
 function ricomincia(){S=seed();vendite();svuota();save()}
 
 function copy(text,btn){
@@ -611,7 +652,7 @@ function dl(filename,data){try{const type=filename.endsWith('.csv')?'text/csv;ch
 function csv(){const rows=[['numero','ora','prodotti','totale','pagamento','canale','cliente','ora ritiro','telefono','note','posto']];
  S.orders.filter(o=>o.day===repDay&&o.status!=='void').forEach(o=>rows.push([o.num,hhmm(o.ts),o.lines.map(l=>l.qty+'x '+l.name+(l.mods.length||l.xnames.length?' ('+[...l.mods,...l.xnames].join(', ')+')':'')).join(' | '),o.total.toFixed(2).replace('.',','),PAYL[o.pay]||'',SRCL[o.src]||'Al banco',o.cname,o.ctime,o.cphone,o.cnote,o.place]));
  return rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n')}
-function restoreFrom(txt){try{const d=JSON.parse(txt);if(!Array.isArray(d.menu)||!Array.isArray(d.stock)||!Array.isArray(d.orders)||!d.mis)throw 0;S=d;svuota();save();render();toast('Backup ripristinato')}catch(e){toast('Backup non valido')}}
+function restoreFrom(txt){try{const d=JSON.parse(txt);if(!Array.isArray(d.menu)||!Array.isArray(d.stock)||!Array.isArray(d.orders)||!d.mis)throw 0;S=d;if(!S.wa||!Array.isArray(S.wa.chat))S.wa=seed().wa;svuota();save();render();toast('Backup ripristinato')}catch(e){toast('Backup non valido')}}
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return;
@@ -640,18 +681,24 @@ document.addEventListener('click',e=>{
  case 'src':src=v;if(v==='banco'&&pay==='todo')pay='cash';break;
  case 'pay':pay=v;break;
  case 'giv':given=v;break;
- case 'clear':cart=[];given='';break;
+ case 'clear':cart=[];chatIn=null;given='';break;
  case 'confirm':confirmOrder();return;
  case 'tocart':$('.cart').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return;
  case 'mdec':case 'minc':{const l=md.res&&md.res.lines.find(x=>x.key===k);if(!l)return;l.qty+=a==='minc'?1:-1;if(l.qty<1)md.res.lines=md.res.lines.filter(x=>x!==l);$('#mprev').innerHTML=msgPreview();return}
  case 'mpay':md.pay=v;$('#mprev').innerHTML=msgPreview();return;
  case 'mreg':regMsg(false);return;
- case 'mcart':{if(!md.res)return;cart=md.res.lines.map(l=>({...l,key:uid(),mods:[...l.mods],extras:[...l.extras],ings:l.ings?[...l.ings]:undefined}));src='msg';cname=md.name;ctime=md.time;cphone=md.phone;cnote='';pay=md.pay;given='';md={text:'',res:null,name:'',time:'',phone:'',pay:'todo'};location.hash='cassa';return}
+ case 'mcart':{if(!md.res)return;chatIn=md.chat||null;cart=md.res.lines.map(l=>({...l,key:uid(),mods:[...l.mods],extras:[...l.extras],ings:l.ings?[...l.ings]:undefined}));src='msg';cname=md.name;ctime=md.time;cphone=md.phone;cnote='';pay=md.pay;given='';md={text:'',res:null,name:'',time:'',phone:'',pay:'todo'};location.hash='cassa';return}
  case 'esempio':md.text=ESEMPI[tipo].msg(fra(40)||'23:59');render();doParse();$('#mprev').scrollIntoView({block:'nearest'});return;
+ case 'waopen':waFoglio=true;break;
+ case 'waclose':if(b.classList.contains('ov')&&e.target!==b)return;waFoglio=false;break;
+ case 'waon':S.wa.on=true;waFoglio=false;save();clearTimeout(waT);waT=setTimeout(arriva,2500);toast('WhatsApp Business collegato in prova');break;
+ case 'waoff':clearTimeout(waT);S.wa.on=false;S.wa.chat=[];waFoglio=false;save();toast('WhatsApp Business scollegato');break;
+ case 'waarr':clearTimeout(waT);arriva();return;
+ case 'wactl':{const c=chatDi(id);if(!c)return;md={text:c.msgs[0].t,res:null,name:'',time:'',phone:'',pay:'todo',chat:c.id};render();doParse();if(!md.name){md.name=c.nome;$('#mprev').innerHTML=msgPreview()}$('#incolla').scrollIntoView({block:'start'});$('#mtext').focus({preventScroll:true});return}
  case 'mclear':md={text:'',res:null,name:'',time:'',phone:'',pay:'todo'};break;
  case 'copytmpl':copy(tmpl(),b);return;
  case 'paid':{const o=S.orders.find(x=>x.id===id);if(o){o.pay=v;save()}break}
- case 'ready':case 'done':case 'reopen':{const o=S.orders.find(x=>x.id===id);if(o){o.status=a==='ready'?'ready':a==='done'?'done':'ready';save()}break}
+ case 'ready':case 'done':case 'reopen':{const o=S.orders.find(x=>x.id===id);if(o){o.status=a==='ready'?'ready':a==='done'?'done':'ready';if(a==='ready'&&avvisaPronto(o))toast('Risposta di prova a '+o.cname+': ordine pronto');save()}break}
  case 'void':if(pending!=='v'+id){pending='v'+id;break}{const o=S.orders.find(x=>x.id===id);if(o&&o.status!=='void'){o.status='void';applyStock(o.lines,-1);save();toast(`Ordine n. ${o.num} annullato, scorte ripristinate`)}pending=null;break}
  case 'sq':{const s=ST(id);if(s){s.qty=Math.max(0,Math.round((s.qty+num(v))*100)/100);save()}break}
  case 'sdel':if(pending!=='s'+id){pending='s'+id;break}S.stock=S.stock.filter(s=>s.id!==id);S.menu.forEach(m=>delete m.ing[id]);S.extras.forEach(x=>{if(x.stock===id)x.stock=''});S.ings.forEach(g=>{if(g.stock===id)g.stock=''});pending=null;save();break;
@@ -679,11 +726,12 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='given'){given=t.value;const d=num(given)-total(),r=$('#resto');r.className='resto'+(given&&d<0?' no':'');r.textContent=given?(d<0?'Mancano '+eur(-d):'Resto: '+eur(d)):'Importo esatto, nessun resto'}
  if(t.id==='cname')cname=t.value;if(t.id==='ctime')ctime=t.value;if(t.id==='cphone')cphone=t.value;if(t.id==='cnote')cnote=t.value;
  if(t.id==='mname')md.name=t.value;if(t.id==='mtime')md.time=t.value;if(t.id==='mphone')md.phone=t.value;
- if(t.id==='mtext'){md.text=t.value;clearTimeout(pT);pT=setTimeout(()=>{doParse();if(justPasted){justPasted=false;const r=md.res;if(S.autoMsg&&r&&r.lines.length&&!r.unknown.length&&!r.notes.length&&!stockMissing(r.lines).length)regMsg(true)}},justPasted?0:350)}
+ if(t.id==='mtext'){md.text=t.value;clearTimeout(pT);pT=setTimeout(()=>{doParse();if(justPasted){justPasted=false;const r=md.res;if(S.autoMsg&&chiaro(r))regMsg(true)}},justPasted?0:350)}
  if(t.dataset.lf){S.loc[t.dataset.lf]=t.value;save();const m=$('#msg');if(m)m.textContent=locMsg();}});
 let pT,justPasted=false;
-document.addEventListener('paste',e=>{if(e.target.id==='mtext')justPasted=true});
+document.addEventListener('paste',e=>{if(e.target.id==='mtext'){justPasted=true;md.chat=null}});
 document.addEventListener('change',e=>{const t=e.target,id=t.dataset.id;
+ if(t.dataset.wa){if(t.dataset.wa==='auto')S.autoMsg=t.checked;else S.wa[t.dataset.wa]=t.checked;save();const m=$('#mauto');if(m)m.checked=S.autoMsg;return}
  if(t.id==='mauto'){S.autoMsg=t.checked;save();return}
  if(t.id==='repDay'){repDay=t.value;render();return}
  if(t.dataset.sf){const s=ST(id);if(s){s[t.dataset.sf]=Math.max(0,num(t.value));save();render()}return}
@@ -694,7 +742,7 @@ document.addEventListener('change',e=>{const t=e.target,id=t.dataset.id;
  if(t.dataset.ingk){const m=M(id),old=t.dataset.ingk;if(m){const q=m.ing[old];delete m.ing[old];m.ing[t.value]=(m.ing[t.value]||0)+q;save();render()}return}
  if(t.dataset.if){const g=I(id);if(!g)return;const f=t.dataset.if;if(f==='price'||f==='q')g[f]=Math.max(0,num(t.value));else if(f==='on')g.on=t.checked;else if(f==='stock')g.stock=t.value;else if(f==='al')g.al=t.value;else g[f]=t.value.trim()||g[f];save();if(f==='cat')render();return}
  if(t.dataset.xf){const x=X(id);if(!x)return;const f=t.dataset.xf;x[f]=f==='price'?Math.max(0,num(t.value)):t.value;save();return}});
-document.addEventListener('keydown',e=>{const s=document.querySelector('.sheet');if(s&&e.key==='Tab'){const f=[...s.querySelectorAll('button:not(:disabled)')],a=document.activeElement;if(e.shiftKey&&(a===f[0]||a===s)){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&a===f.at(-1)){e.preventDefault();f[0].focus()}}if(e.key==='Escape'&&(editing||builder)){editing=null;builder=null;renderSheet()}});
+document.addEventListener('keydown',e=>{const s=document.querySelector('.sheet');if(s&&e.key==='Tab'){const f=[...s.querySelectorAll('button:not(:disabled)')],a=document.activeElement;if(e.shiftKey&&(a===f[0]||a===s)){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&a===f.at(-1)){e.preventDefault();f[0].focus()}}if(e.key==='Escape'&&(editing||builder||waFoglio)){editing=null;waFoglio=false;builder=null;renderSheet()}});
 
 setInterval(()=>{if(route==='coda'&&!pending)render()},30000);
 let lastDay=dayKey();setInterval(()=>{$('#where').textContent=S.nome+', '+today();if(dayKey()!==lastDay){lastDay=dayKey();repDay=dayKey();if(!editing&&!builder)render()}},60000);
