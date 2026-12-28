@@ -104,7 +104,11 @@ svg.i{width:23px;height:23px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .c-cash{background:linear-gradient(#dcb671,#c4964a);color:#1d1405;border:0}.c-pos{background:var(--ivory);color:#14282b}
 .pay button:disabled{background:rgba(255,255,255,.08);color:#b5bfbe}
 .pay.p3{grid-template-columns:repeat(3,1fr);gap:8px}.pay.p3 button{font-size:16.5px;padding:8px 4px}
-.till{padding-bottom:300px}.till.empty{padding-bottom:130px}
+.till{padding-bottom:150px}.till.empty{padding-bottom:130px}
+/* Telefono: il conto resta chiuso su totale e pagamento, così i servizi si vedono */
+.tgl .i{width:20px;height:20px;transform:rotate(-90deg);transition:transform .15s}.tgl[aria-expanded=true] .i{transform:rotate(90deg)}.tick .tgl{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.2);color:#fff;min-height:44px;padding:4px 12px;font-size:15px;font-weight:500}
+@media(max-width:699px){.tick:not(.open) .lines,.tick:not(.open) .opt,.tick .tl{display:none}.till.open{padding-bottom:min(62vh,430px)}.tick .tot{font-size:32px}}
+@media(min-width:700px){.tick .tgl{display:none}}
 
 /* Riepiloghi */
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;padding:4px;gap:4px;background:var(--card)}
@@ -209,17 +213,19 @@ dialog .main{min-height:54px;font-size:17px}
 /* Tablet orizzontale: menu a sinistra */
 @media(min-width:1000px){
 :root{--nav:0px}
-body{display:grid;grid-template-columns:224px minmax(0,1fr);grid-template-rows:auto 1fr}
+/* altezza libera: se il corpo si ferma alla prima schermata, il menu fisso scorre via sotto il logo */
+body{height:auto;min-height:100dvh;display:grid;grid-template-columns:224px minmax(0,1fr);grid-template-rows:auto 1fr}
 #top{grid-area:1/1;height:min-content;flex-direction:column;align-items:flex-start;padding:28px 20px 0;z-index:7;background:none;border:0;gap:16px}#top::after{display:none}#nav::after{content:"";position:absolute;inset:0 0 0 auto;width:5px;background:var(--pole)}
 #top>button{display:none}
 #top .logo{width:78px;height:78px;font-size:38px}#top h1{font-size:25px}
-#nav{position:sticky;top:0;grid-area:1/1/3/2;height:100dvh;flex-direction:column;justify-content:flex-start;gap:2px;padding:236px 5px 18px 0;background:var(--tile0) 0 0/48px,radial-gradient(150% 70% at 100% 0,var(--deep2),var(--deep) 70%);background-blend-mode:soft-light,normal}
+#nav{position:sticky;top:0;grid-area:1/1/3/2;height:100dvh;flex-direction:column;justify-content:flex-start;gap:2px;padding:calc(var(--toph,220px) + 16px) 5px 18px 0;background:var(--tile0) 0 0/48px,radial-gradient(150% 70% at 100% 0,var(--deep2),var(--deep) 70%);background-blend-mode:soft-light,normal}
 #nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:14px;font-size:17px;color:#dfe5e4;padding:10px 20px;min-height:54px;border:0;border-left:3px solid transparent}
 #nav button[aria-current]{border-left-color:var(--gold);background:linear-gradient(90deg,rgba(255,255,255,.13),transparent)}
 #nav button.gear{display:flex}#nav button[data-v=settings]{margin-top:auto}
 #main{grid-area:1/2/3/3;width:100%;padding:28px 36px 40px;margin:0}
 .till,.till.empty{grid-template-columns:minmax(0,1fr) 350px;gap:24px}
 .tick{top:28px;min-height:min(640px,calc(100dvh - 116px))}#toast{left:260px;right:28px;top:12px;margin-inline:auto 0}}
+@media(min-width:1000px) and (max-height:660px){#top{padding-top:18px;gap:8px}#top .logo{width:52px;height:52px;font-size:26px}#nav button{min-height:46px;padding-block:6px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -2715,6 +2721,8 @@ const T = {
   badAmount: ['Scrivi un importo maggiore di zero', 'Enter an amount above zero'],
   badPhone: ['Controlla il numero di telefono', 'Check the phone number'],
   dlFail: ['Download non riuscito', 'Download failed'],
+  svcOne: ['servizio', 'service'],
+  svcMany: ['servizi', 'services'],
   sat: ['Satispay', 'Satispay'],
   electronic: ['Pagamenti elettronici', 'Electronic payments'],
   rtHint: ['Confronta contanti ed elettronici con la chiusura del registratore telematico.', 'Compare cash and electronic totals with the fiscal till’s daily closing.'],
@@ -3233,6 +3241,7 @@ const U = { view: 'till', seg: 'day', day: ymd(), exDay: ymd(), bkDay: ymd(), q:
 const views = () => ['till', 'income', 'expenses', ...(D.set.useBook ? ['agenda'] : []), ...(D.set.useCli ? ['clients'] : [])];
 const logo = (cls = '') => `<div class="logo ${cls}">${D.set.logo ? `<img src="${esc(D.set.logo)}" alt="">` : esc((D.set.name || 'B').trim()[0].toUpperCase())}</div>`;
 
+new ResizeObserver(() => document.documentElement.style.setProperty('--toph', $('#top').offsetHeight + 'px')).observe($('#top'));
 function render() {
   dirty = false;
   if (U.view !== 'settings' && !views().includes(U.view)) U.view = 'till';
@@ -3265,13 +3274,13 @@ const group = (a, key, val) => { const m = new Map(); a.forEach(x => m.set(key(x
 
 const V = {
   till() {
-    const T0 = tk(), n = T0.items.length, tot = ticketTotal(), c = T0.cid && cli(T0.cid);
+    const T0 = tk(), n = T0.items.length, nq = sum(T0.items, i => i.q), tot = ticketTotal(), c = T0.cid && cli(T0.cid);
     const qty = id => sum(T0.items.filter(i => i.sid === id), i => i.q);
-    return `<div class="till ${n ? '' : 'empty'}"><div class="svc">${D.set.services.map(s => { const q = qty(s.id); return `<button data-a="addSvc" data-id="${s.id}" class="${q ? 'on' : ''}">${art(s.icon)}<span>${esc(svcName(s.name))}</span><b class="num">${money(s.price)}</b>${q ? `<span class="q">${q}</span>` : ''}</button>`; }).join('')}<button class="oth" data-a="other">${art('coins')}<span>${t('other')}</span></button></div>
-    <section class="tick" aria-label="${t('ticket')}">
+    return `<div class="till ${n ? '' : 'empty'} ${n && U.tick ? 'open' : ''}"><div class="svc">${D.set.services.map(s => { const q = qty(s.id); return `<button data-a="addSvc" data-id="${s.id}" class="${q ? 'on' : ''}">${art(s.icon)}<span>${esc(svcName(s.name))}</span><b class="num">${money(s.price)}</b>${q ? `<span class="q">${q}</span>` : ''}</button>`; }).join('')}<button class="oth" data-a="other">${art('coins')}<span>${t('other')}</span></button></div>
+    <section class="tick ${U.tick ? 'open' : ''}" aria-label="${t('ticket')}">
       ${n ? `<ul class="lines">${T0.items.map((i, x) => `<li><span class="grow">${esc(svcName(i.n))}</span><b class="num">${money(i.p * i.q)}</b><button data-a="qty" data-i="${x}" data-n="-1" aria-label="− ${esc(svcName(i.n))}">−</button><span class="num">${i.q}</span><button data-a="qty" data-i="${x}" data-n="1" aria-label="+ ${esc(svcName(i.n))}">+</button></li>`).join('')}</ul>
       <div class="row wrap opt"><button data-a="disc">${t('discount')}${T0.disc ? ` −${money(T0.disc)}` : ''}</button>${D.set.useCli ? `<button data-a="pickCli">${esc(c ? c.name : t('addClient'))}</button>` : ''}<button data-a="clear">${t('clear')}</button></div>
-      <div class="row sp"><span>${t('total')}</span><span class="tot num">${money(tot)}</span></div>` : `<p class="soft">${t('emptyTicket')}</p>`}
+      <div class="row sp"><span class="tl">${t('total')}</span><button class="tgl" data-a="tick" aria-expanded="${!!U.tick}">${nq} ${t(nq === 1 ? 'svcOne' : 'svcMany')} ${ic('right')}</button><span class="tot num">${money(tot)}</span></div>` : `<p class="soft">${t('emptyTicket')}</p>`}
       <div class="pay ${D.set.useSat ? 'p3' : ''}"><button class="c-cash" data-a="payCash" ${n ? '' : 'disabled'}>${t('cash')}</button>${pays().slice(1).map(m => `<button class="c-pos" data-a="payNow" data-m="${m}" ${n ? '' : 'disabled'}>${t(m)}</button>`).join('')}</div>
     </section></div>`;
   },
@@ -3366,6 +3375,7 @@ function cliRows(action) {
 
 /* ---------- Operazioni ---------- */
 function recordSale(m) {
+  U.tick = false;
   const T0 = tk(), total = ticketTotal(), d = new Date();
   if (!T0.items.length) return;
   const s = { id: uid(), ts: +d, day: ymd(d), items: T0.items.map(i => ({ n: i.n, p: i.p, q: i.q })), disc: T0.disc, total, m, cid: T0.cid };
@@ -3457,6 +3467,7 @@ const A = {
     updateChange();
   },
   got(d) { $('#f-got').value = plain(+d.c); updateChange(); },
+  tick() { U.tick = !U.tick; render(); },
   payNow(d) { recordSale(d.m); },
   pickCli() { U.q = ''; open(t('addClient'), `<input type="search" id="cliq" data-pickcli placeholder="${t('search')}" aria-label="${t('search')}">${tk().cid ? `<button data-a="setCli" data-id="">${t('removeClient')}</button>` : ''}<div id="clis">${cliRows('setCli')}</div><button data-a="cli" data-link="1">${ic('plus')}${t('newClient')}</button>`); },
   setCli(d) { tk().cid = d.id || null; saveTicket(); shut(); render(); },
