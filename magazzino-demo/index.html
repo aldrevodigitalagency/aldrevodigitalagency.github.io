@@ -394,6 +394,13 @@ table.t { width: 100%; border-collapse: collapse; }
 /* richiesta su WhatsApp: scuro e oro come la card, uguale in tutte le demo */
 .voglio{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;box-sizing:border-box;min-height:44px;padding:4px 13px;background:#0B0C10;color:#F0D791;border:1px solid #D9BC72;border-radius:10px;font-size:14px;line-height:1.15;text-decoration:none;white-space:nowrap;cursor:pointer}.voglio svg{flex:none;width:17px;height:17px;color:inherit}.voglio b{font-weight:700;color:inherit}.voglio i{font-style:normal}.voglio:hover{background:#23242c}.voglio:focus-visible{outline:3px solid #93711f;outline-offset:2px}@media(max-width:900px){.voglio i{display:none}}@media(max-width:430px){.voglio{padding:4px 10px;gap:5px}}@media print{.voglio{display:none!important}}
 .demo-bar .voglio{order:1;margin-left:auto;min-height:36px}.demo-bar #dm-reset{order:2;margin-left:0}@media(max-width:1560px){.demo-bar .voglio i{display:none}}@media(min-width:861px) and (max-width:1560px){.demo-bar .long{display:none}.demo-bar .short{display:inline}}@media(max-width:860px){.demo-bar>span{grid-column:1/4!important;align-self:center}.demo-bar .voglio{order:0;margin:0;min-height:44px;padding:4px}.demo-bar .voglio svg{display:none}}
+
+/* schermi */
+.aisle{padding-bottom:18px}.aisle .ac{white-space:normal;line-height:1.3}
+@media(max-width:420px){.aisle .an{letter-spacing:0;font-size:10.5px}}@media(max-width:380px){.demo-bar .btn{font-size:11.5px;letter-spacing:-.01em}.aisle .an{font-size:10px}}
+@media(max-width:370px){.map:not(#bigmap){grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(min-width:621px) and (max-width:860px){.demo-bar{display:flex!important}.demo-bar .voglio{order:1;margin-left:auto;padding:4px 14px}.demo-bar .btn{min-height:44px;padding:0 12px}}
+/* fine schermi */
 </style>
 </head>
 <body>
@@ -443,7 +450,7 @@ table.t { width: 100%; border-collapse: collapse; }
       <header class="topbar">
         <div class="scanbox">
           <span class="scan-ic">▥</span>
-          <input id="global-scan" placeholder="Spara o digita un codice: articolo, barcode, pedana, corsia…" aria-label="Codice da cercare" autocomplete="off">
+          <input id="global-scan" placeholder="Spara o digita un codice" aria-label="Codice da cercare" autocomplete="off">
           <kbd>F2</kbd>
         </div>
         <button class="btn term-btn" id="term-btn" aria-pressed="false">Terminale</button>
