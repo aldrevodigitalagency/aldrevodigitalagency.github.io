@@ -635,6 +635,14 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 #barra .voglio{min-height:36px;font-size:13px}@media(max-width:900px){#barra .voglio{min-height:44px}}@media(max-width:560px){#barra .voglio svg{display:none}}@media(max-width:430px){#barra{flex-wrap:wrap;gap:6px}#barra .btn,#barra .voglio{padding-inline:7px;font-size:12.500px}}@media(max-width:385px){#barra .aldrevo{margin-left:0;order:1}#barra .voglio{order:2;margin-left:auto}#barra #d-ric{margin-left:auto}}
 
 /* schermi */
+html{scrollbar-width:auto}body *{scrollbar-width:thin}
+@media(max-width:900px){.voglio b{display:grid;text-align:left;line-height:1.2}.voglio i{display:block!important;font-size:11px;font-weight:500}}
+@media(max-width:560px){.voglio{padding-inline:9px}.voglio svg{display:none}.voglio b{text-align:center}}
+@media(max-width:430px){#barra{display:grid!important;grid-template-columns:1fr 1fr;gap:6px 8px}#barra>*{margin:0!important;justify-content:center}#barra .aldrevo{order:1;width:auto;align-self:stretch}#barra .voglio{order:2}#barra #d-tel{order:3}#barra #d-ric{order:4}}
+@media(min-width:861px){.tabella-wrap{container-type:inline-size}
+@container(max-width:900px){.tabella-wrap th,.tabella-wrap td{padding-inline:8px!important}.tabella-wrap .azioni-riga{flex-direction:column}.tabella-wrap .btn-mov{justify-content:center}}
+@container(max-width:760px){table:has(.btn-mov) :is(th,td):nth-child(1),table:has(.btn-mov) :is(th,td):nth-child(5){display:none}table.tab-mov :is(th,td):nth-child(7){display:none}}
+@container(max-width:640px){table.tab-mov :is(th,td):nth-child(6){display:none}}}
 @media(max-width:860px) and (max-height:500px){.barra-rapida{padding:6px 12px}.barra-rapida .btn{min-height:40px;font-size:14px}}
 /* fine schermi */
 </style>
@@ -1951,7 +1959,7 @@ Viste.movimenti = {
     const box = $("#m-tab");
     if (!box) return;
     const lista = await api("GET", "/api/movimenti?" + new URLSearchParams({ q: this.q, tipo: this.tipo }));
-    box.innerHTML = lista.length ? `<div class="tabella-wrap"><table><thead><tr><th>Data e ora</th><th>Tipo</th><th>Articolo</th><th class="destra">Quantità</th><th>Ordine</th><th>Operatore</th><th>Nota</th></tr></thead><tbody>
+    box.innerHTML = lista.length ? `<div class="tabella-wrap"><table class="tab-mov"><thead><tr><th>Data e ora</th><th>Tipo</th><th>Articolo</th><th class="destra">Quantità</th><th>Ordine</th><th>Operatore</th><th>Nota</th></tr></thead><tbody>
       ${lista.map((m) => `<tr><td class="num" style="white-space:nowrap">${dataOra(m.data)}</td>
         <td><span class="badge ${m.tipo === "carico" ? "carico" : m.tipo === "scarico" ? "scarico" : "annullato"}">${NOME_MOV[m.tipo] || m.tipo}</span></td>
         <td><span class="codice">${h(m.codice)}</span> ${h(m.nome)}</td>

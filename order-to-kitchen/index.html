@@ -173,9 +173,12 @@ button,.prod,.chip,nav a{touch-action:manipulation;-webkit-tap-highlight-color:t
 .voglio{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;box-sizing:border-box;min-height:44px;padding:4px 13px;background:#0B0C10;color:#F0D791;border:1px solid #D9BC72;border-radius:10px;font-size:14px;line-height:1.15;text-decoration:none;white-space:nowrap;cursor:pointer}.voglio svg{flex:none;width:17px;height:17px;color:inherit}.voglio b{font-weight:700;color:inherit}.voglio i{font-style:normal}.voglio:hover{background:#23242c}.voglio:focus-visible{outline:3px solid #93711f;outline-offset:2px}@media(max-width:900px){.voglio i{display:none}}@media(max-width:430px){.voglio{padding:4px 10px;gap:5px}}@media print{.voglio{display:none!important}}
 
 /* schermi */
+html{scrollbar-width:auto}body *{scrollbar-width:thin}
+@media(max-width:900px){.voglio b{display:grid;text-align:left;line-height:1.2}.voglio i{display:block!important;font-size:11px;font-weight:500}}
+@media(max-width:560px){.voglio{padding-inline:9px}.voglio svg{display:none}.voglio b{text-align:center}}
 .ln .t{min-width:0;overflow-wrap:anywhere}
 .seg button{min-width:0;padding-inline:8px;font-size:15px}
-@media(min-width:701px) and (max-width:1000px){nav a{padding:12px 9px;font-size:15px}}
+nav{scrollbar-width:none!important}@media(min-width:701px) and (max-width:820px){nav{gap:2px!important}nav a{padding:12px 7px!important}}@media(min-width:701px) and (max-width:1000px){nav a{padding:12px 9px;font-size:15px}}
 @media(max-width:400px){#nis{padding-inline:6px;font-size:15px}}@media(max-width:360px){#prova label{font-size:0;gap:0}.sheet .chip,.ln .t{white-space:normal;overflow-wrap:anywhere}.seg button{padding-inline:4px;font-size:14px}}
 @media(max-width:700px){#prova{flex-wrap:nowrap}#prova label{flex:1;min-width:0}#prova select{flex:1;min-width:0;max-width:230px}#prova button{flex:none}}
 @media(min-width:601px) and (max-width:1400px){.stack:has(tbody select,tbody input) thead{display:none}.stack:has(tbody select,tbody input),.stack:has(tbody select,tbody input) tbody{display:grid}.stack:has(tbody select,tbody input) tbody{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}.stack:has(tbody select,tbody input) tr{display:block;border:2px solid var(--line);border-radius:14px;padding:10px 14px}.stack:has(tbody select,tbody input) td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start;font-size:14px}.stack:has(tbody select,tbody input) td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;font-size:13px;color:var(--mut);font-weight:700}.stack:has(tbody select,tbody input) td:empty{display:none}}
