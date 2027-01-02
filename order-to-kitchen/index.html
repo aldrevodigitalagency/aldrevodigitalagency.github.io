@@ -243,7 +243,7 @@ const ESEMPI={
   extras:[{id:'x1',name:'Panna',price:.5,stock:''},{id:'x2',name:'Granella di nocciole',price:.5,stock:''}],
   ings:[G('i1','Cono piccolo','Formato',2.5,'con','cono'),G('i2','Coppetta','Formato',3,'cop'),G('i3','Vaschetta 500 g','Formato',11,'vas','vaschetta'),G('i4','Pistacchio','Gusti',.5,'pis'),G('i5','Nocciola','Gusti',0,'noc'),G('i6','Cioccolato','Gusti',0,'cio'),G('i7','Limone','Gusti',0,'lim'),G('i8','Fragola','Gusti',0,'fra'),G('i9','Fior di latte','Gusti',0,'fio','fiordilatte'),G('i10','Panna','Sopra',.5),G('i11','Granella','Sopra',.5)]}};
 
-const KS='demo-order-to-kitchen',MEMO={};
+const KS='demo-order-to-kitchen-2027',MEMO={};
 const leggi=k=>{try{return localStorage.getItem(k)??MEMO[k]??null}catch(e){return MEMO[k]??null}};
 const scrivi=(k,v)=>{MEMO[k]=v;localStorage.setItem(k,v)};
 let tipo=leggi(KS);if(!ESEMPI[tipo])tipo='truck';
@@ -259,7 +259,7 @@ function vendite(){
  const righe=()=>{const l=[];if(ba.length&&al.length&&rnd()<.4){const p=[uno(ba),...[...al].sort(()=>rnd()-.5).slice(0,2+Math.floor(rnd()*2))];l.push({custom:true,name:S.mis.name,ings:p.map(g=>g.id),inames:p.map(g=>g.name),qty:1,mods:[],xids:[],xnames:p.map(g=>g.name),unit:p.reduce((a,g)=>a+g.price,0)})}
   if(att.length)for(let j=1+Math.floor(rnd()*3);j--;){const m=uno(att);if(!l.some(x=>x.menuId===m.id))l.push(riga(m))}return l};
  const metti=(day,ts,n,extra)=>{const lines=righe();S.orders.push({id:uid(),num:n,day,ts,lines,total:Math.round(lines.reduce((a,l)=>a+l.unit*l.qty,0)*100)/100,pay:rnd()<.55?'cash':'card',given:null,status:'done',src:'banco',cname:'',ctime:'',cphone:'',cnote:'',place:e.posti[0],demo:true,...extra})};
- for(let d=6;d>0;d--){const g=new Date(now);g.setDate(now.getDate()-d);const quando=Array.from({length:18+Math.floor(rnd()*20)},()=>new Date(g.getFullYear(),g.getMonth(),g.getDate(),uno(e.ore),Math.floor(rnd()*60)).getTime()).sort((a,b)=>a-b);
+ for(let d=6;d>0;d--){const g=new Date(now);g.setDate(now.getDate()-d);if(g.getFullYear()<2027)continue;const quando=Array.from({length:18+Math.floor(rnd()*20)},()=>new Date(g.getFullYear(),g.getMonth(),g.getDate(),uno(e.ore),Math.floor(rnd()*60)).getTime()).sort((a,b)=>a-b);
   quando.forEach((ts,i)=>metti(dayKey(g),ts,i+1,{place:e.posti[d%e.posti.length],src:rnd()<.2?'msg':rnd()<.15?'tel':'banco'}))}
  const mezza=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(),k=dayKey();let n=S.orders.filter(o=>o.day===k).reduce((a,o)=>Math.max(a,o.num),0);
  for(let i=9;i>0;i--){const ts=now.getTime()-(20+i*23)*60000;if(ts>mezza)metti(k,ts,++n,{})}

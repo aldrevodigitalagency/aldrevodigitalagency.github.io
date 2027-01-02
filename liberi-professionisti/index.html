@@ -359,7 +359,7 @@ function griglia(days){const tutti=days.flatMap(delGiorno);const h0=Math.min(8,.
  <div class="leg">${S.serv.map(s=>`<span><i class="pt ${tinta(s.n)}"></i>${esc(s.n)}</span>`).join('')}<span>✓ pagato</span><span><b class="bz">€</b> da incassare</span></div>`}
 function mese(sel){const ym=ymOf(sel),a=lun(ym+'-01'),n=Math.ceil((((pd(ym+'-01').getDay()+6)%7)+new Date(+ym.slice(0,4),+ym.slice(5),0).getDate())/7)*7;
  return `<div class="ms">${[1,2,3,4,5,6,0].map(i=>`<span>${WD[i]}</span>`).join('')}${[...Array(n)].map((_,i)=>{const d=addD(a,i),l=delGiorno(d);return `<button type="button" data-day="${d}" class="${ymOf(d)!==ym?'fu ':''}${d===today()?'td ':''}${d===sel?'on':''}" aria-label="${esc(longDate(d))}, ${contaApp(l.length)}"><b>${pd(d).getDate()}</b>${l.length?`<i>${l.length}</i>`:''}${l.slice(0,2).map(x=>`<em class="${tinta(x.service)}">${esc(x.time)} ${esc(cl(x.client)?.name||'')}</em>`).join('')}${l.length>2?`<em class="piu">+ altri ${l.length-2}</em>`:''}</button>`}).join('')}</div>`}
-V.agenda=()=>{const sel=S.sel,v=vista(),start=lun(sel),days=[...Array(7)].map((_,i)=>addD(start,i)),list=delGiorno(sel);
+V.agenda=()=>{const sel=S.sel,v=vista(),start=dalInizio(lun(sel)),days=[...Array(7)].map((_,i)=>addD(start,i)),list=delGiorno(sel);
  const per=v==='giorno'?list:v==='sett'?days.flatMap(delGiorno):S.appts.filter(a=>ymOf(a.date)===ymOf(sel));
  const elenco=l=>`<ol class="sched">${l.map(a=>apRow(a)).join('')||'<li>'+empty('Giornata libera','Aggiungi un appuntamento con il pulsante +.')+'</li>'}</ol>`;
  return `<h1>${esc(v==='giorno'?longDate(sel):v==='sett'?shortDate(start)+' - '+shortDate(days[6]):cap(mLabel(ymOf(sel))))}</h1><p class="sub">${contaApp(per.length)} · ${eur0(somma(per))} · ${Math.round(somma(per,'dur')/60)} ore</p>
@@ -621,7 +621,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data
  else if(d.cl){const c=cl(d.cl);if(c)clDetail(c)}
  else if(d.msg){const[k,i]=d.msg.split(':');msgForm(k,i)}
  else if(d.vis){S.vis=d.vis;render()}
- else if(d.sp){const v=vista(),n=+d.sp;S.sel=!n?today():v==='mese'?shiftM(ymOf(S.sel),n)+'-01':addD(S.sel,n*(v==='sett'?7:1));render()}
+ else if(d.sp){const v=vista(),n=+d.sp;S.sel=dalInizio(!n?today():v==='mese'?shiftM(ymOf(S.sel),n)+'-01':addD(S.sel,n*(v==='sett'?7:1)));render()}
  else if(d.fil){fil=d.fil;render()}
  else if(d.col){const m=Math.min(1380,Math.max(0,Math.floor((e.clientY-t.getBoundingClientRect().top)/30)*30+d.h0*60));apForm(null,null,{date:d.col,time:orario(m)})}
  else if(d.epr){const p=S.prev.find(x=>x.id===d.epr);if(p)prForm(p)}

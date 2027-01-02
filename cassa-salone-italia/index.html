@@ -3291,7 +3291,7 @@ const cli = id => D.cli.find(c => c.id === id);
 const picker = (unit, val, target) => {
   const label = unit === 'day' ? longDay(val) : unit === 'month' ? fmt(val, { month: 'long', year: 'numeric' }) : val.slice(0, 4);
   const native = unit === 'year' ? '' : `<input type="date" id="pick-${target}" data-pick="${target}" value="${val}" aria-label="${t('date')}">`;
-  return `<div class="pick"><button data-a="move" data-t="${target}" data-u="${unit}" data-n="-1" aria-label="${t('prev')}">${ic('left')}</button><div class="lab"><span>${esc(label)}</span>${native}</div><button data-a="move" data-t="${target}" data-u="${unit}" data-n="1" aria-label="${t('next')}">${ic('right')}</button></div>`;
+  return `<div class="pick"><button data-a="move" data-t="${target}" data-u="${unit}" data-n="-1"${D.isDemo && shift(U[target], -1, unit) < INIZIO ? ' disabled style="opacity:.35;cursor:not-allowed"' : ''} aria-label="${t('prev')}">${ic('left')}</button><div class="lab"><span>${esc(label)}</span>${native}</div><button data-a="move" data-t="${target}" data-u="${unit}" data-n="1" aria-label="${t('next')}">${ic('right')}</button></div>`;
 };
 const split = a => `<div class="split" aria-hidden="true">${PAYS.map(m => [m, byMethod(a, m)]).filter(x => x[1]).map(([m, v]) => `<i class="b-${m}" style="flex:${v}"></i>`).join('')}</div>`;
 const byMethod = (a, m) => sum(a.filter(s => s.m === m), s => s.total);
@@ -3499,7 +3499,7 @@ const A = {
   pickCli() { U.q = ''; open(t('addClient'), `<input type="search" id="cliq" data-pickcli placeholder="${t('search')}" aria-label="${t('search')}">${tk().cid ? `<button data-a="setCli" data-id="">${t('removeClient')}</button>` : ''}<div id="clis">${cliRows('setCli')}</div><button data-a="cli" data-link="1">${ic('plus')}${t('newClient')}</button>`); },
   setCli(d) { tk().cid = d.id || null; saveTicket(); shut(); render(); },
   seg(d) { U.seg = d.s; render(); },
-  move(d) { U[d.t] = shift(U[d.t], +d.n, d.u); render(); },
+  move(d) { U[d.t] = shift(U[d.t], +d.n, d.u); if (D.isDemo && U[d.t] < INIZIO) U[d.t] = INIZIO; render(); },
   slot(d) { if (d.k.length > 7) { U.seg = 'day'; U.day = d.k; } else { U.seg = 'month'; U.day = d.k + '-01'; } render(); scrollTo(0, 0); },
   sale(d) {
     const s = D.sales.find(x => x.id === d.id);
@@ -3693,6 +3693,8 @@ document.addEventListener('visibilitychange', async () => {
 
 /* ---------- Dati di esempio ---------- */
 // keep: impostazioni da conservare (nome, logo, colore) quando la demo si rinnova ogni giorno
+// l'esempio comincia da qui: niente movimenti di anni passati
+const INIZIO = '2027-01-01';
 async function seedDemo(keep, type = 'barber') {
   await wipe(keep || defaults(CFG.lang, type));
   let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
@@ -3706,7 +3708,7 @@ async function seedDemo(keep, type = 'barber') {
   if (bel) [['Giulia', 'Smalto rosso classico'], ['Francesca', 'Preferisce il sabato mattina'], ['Martina', ''], ['Elena', 'Pelle sensibile: crema senza profumo'], ['Sara', 'Semipermanente ogni tre settimane'], ['Chiara', 'Trucco per matrimonio a maggio']].forEach(([name, note], i) => Object.assign(D.cli[i], { name, note }));
   const now = new Date();
   for (let k = 75; k >= 0; k--) {
-    const day = shift(ymd(), -k, 'day'), d = toDate(day); if (k && (shutW.has(d.getDay()) || feast(day))) continue;
+    const day = shift(ymd(), -k, 'day'), d = toDate(day); if (day < INIZIO && k) continue; if (k && (shutW.has(d.getDay()) || feast(day))) continue;
     const n = (k ? 9 : 6) + Math.floor(rnd() * 6) + (d.getDay() === 6 ? 6 : 0);
     for (let j = 0; j < n; j++) {
       const s = sv[pick(W)], at = new Date(d); at.setHours(9 + Math.floor(j * 10 / n), Math.floor(rnd() * 60), 0, 0);
@@ -3714,8 +3716,8 @@ async function seedDemo(keep, type = 'barber') {
       D.sales.push({ id: `ds${k}-${j}`, ts: +at, day: ymd(at), items: [{ n: s.name, p: s.price, q: 1 }], disc: 0, total: s.price, m: (x => x < .42 ? 'cash' : x < .9 ? 'pos' : 'sat')(rnd()), cid: rnd() < .05 ? pick(D.cli).id : null });
     }
   }
-  const E = (id, n, dd, cat, amount, m, note) => { const mo = shift(ymd(), -n, 'month').slice(0, 7), day = `${mo}-${p2(dd)}`; if (day <= ymd()) D.exp.push({ id, ts: 1, day, amount, cat, m, note }); };
-  [0, 1, 2].forEach(n => { E('de1' + n, n, 1, 'rent', 65000, 'bank', ''); E('de2' + n, n, 5, 'prod', 8640 + n * 1130, 'pos', bel ? 'Smalti, cera, creme' : 'Schiuma, lame, shampoo'); E('de3' + n, n, 12, 'bills', 11820 - n * 940, 'bank', 'Luce'); E('de4' + n, n, 18, 'prod', 2350, 'cash', 'Asciugamani'); });
+  const E = (id, n, dd, cat, amount, m, note) => { const mo = shift(ymd(), -n, 'month').slice(0, 7), day = `${mo}-${p2(dd)}`; if (day <= ymd() && day >= INIZIO) D.exp.push({ id, ts: 1, day, amount, cat, m, note }); };
+  [0, 1, 2].forEach(n => { E('de1' + n, n, 10, 'rent', 65000, 'bank', ''); E('de2' + n, n, 5, 'prod', 8640 + n * 1130, 'pos', bel ? 'Smalti, cera, creme' : 'Schiuma, lame, shampoo'); E('de3' + n, n, 12, 'bills', 11820 - n * 940, 'bank', 'Luce'); E('de4' + n, n, 18, 'prod', 2350, 'cash', 'Asciugamani'); });
   [1, 2].forEach(n => E('de5' + n, n, 16, 'tax', 21480, 'bank', 'F24'));
   // gli appuntamenti finti cadono nei prossimi giorni di apertura
   const openDay = k => { let d = ymd(); while (k > 0) { d = shift(d, 1, 'day'); if (!closedOn(d)) k--; } return d; };
@@ -3724,7 +3726,7 @@ async function seedDemo(keep, type = 'barber') {
   D.ticket = { ...emptyTicket(), items: [{ sid: findSvc(sv[3].name)?.id || null, n: sv[3].name, p: sv[3].price, q: 1 }] };
   D.drawer = { [ymd()]: { float: 5000 } };
   await tx(STORES, x => { RECS.forEach(s => D[s].forEach(o => x.objectStore(s).put(o))); ['set', 'ticket', 'drawer'].forEach(id => x.objectStore('kv').put({ id, v: D[id] })); });
-  await kv('isDemo', true); await kv('demoDay', ymd());
+  await kv('isDemo', true); await kv('demoDay', INIZIO + ymd());
 }
 
 /* ---------- Avvio ---------- */
@@ -3735,7 +3737,7 @@ document.body.insertAdjacentHTML('afterbegin', ART_DEFS);
   D.ticket ||= emptyTicket(); D.drawer ||= {};
   const first = !D.set;
   if (first && CFG.demo) await seedDemo();
-  else if (D.isDemo && D.demoDay !== ymd()) await seedDemo(D.set); // date sempre fresche
+  else if (D.isDemo && D.demoDay !== INIZIO + ymd()) await seedDemo(D.set); // date sempre fresche
   else if (first) { D.set = defaults(CFG.lang); await kv('set', D.set); }
   render();
   if (!D.set.name && !D.srv) { if (CFG.server && idb) srvForm(true); else welcome(); }

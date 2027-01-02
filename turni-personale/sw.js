@@ -1,6 +1,6 @@
 // Fa funzionare la demo anche senza internet. Aumenta il numero di versione a ogni pubblicazione.
 const PREFIX = 'turni-personale:' + self.registration.scope + ':';
-const CACHE = PREFIX + '2';
+const CACHE = PREFIX + '3';
 const FILES = ['./', 'index.html', 'manifest.json', 'icone/icona-180.png', 'icone/icona-192.png', 'icone/icona-512.png', 'caratteri/instrument-sans.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 // Se sostituisce una versione precedente, ricarica le pagine aperte: così la novità si vede subito.

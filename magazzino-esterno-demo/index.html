@@ -661,7 +661,7 @@ function makeDemo() {
   // ---------------------------------------------------------------- dati di esempio, tutti inventati
   function semina() {
     let r = 4711; const rand = () => (r = r * 16807 % 2147483647) / 2147483647, tra = (a, b) => a + Math.floor(rand() * (b - a + 1)), uno = (a) => a[Math.floor(rand() * a.length)];
-    D = { v: 1, giorno: giorno(), azienda: "Magazzino Demo", cliente: "Azienda Esempio", seq: 100, articoli: [], ordini: [], movimenti: [],
+    D = { v: 2, giorno: giorno(), azienda: "Magazzino Demo", cliente: "Azienda Esempio", seq: 100, articoli: [], ordini: [], movimenti: [],
       utenti: [["admin", "Paola Ferri", "Magazzino Demo", "magazzino", true], ["operatore", "Matteo Riva", "Magazzino Demo", "magazzino", false], ["cliente", "Elena Conti", "Azienda Esempio", "cliente", false]]
         .map(([username, nome, azienda, ruolo, admin], i) => ({ id: i + 1, username, nome, azienda, ruolo, admin, attivo: 1, password: PW })) };
     const A = [["SED-LEG", "Sedia in legno naturale", "pz", "Corsia 1 - A"], ["TAV-120", "Tavolo pieghevole 120 cm", "pz", "Corsia 1 - A", "Movimentare in due"], ["LAM-LED", "Lampada da tavolo LED", "cartoni", "Corsia 1 - B", "Fragile"], ["SCA-5R", "Scaffale metallico 5 ripiani", "pz", "Corsia 1 - C"],
@@ -671,11 +671,14 @@ function makeDemo() {
       ["VIT-440", "Viti per legno 4 x 40", "kg", "Corsia 4 - A"], ["TAS-008", "Tasselli universali 8 mm", "scatole", "Corsia 4 - A"], ["PRO-005", "Prolunga elettrica 5 m", "cartoni", "Corsia 4 - B"], ["CAS-ATT", "Cassetta degli attrezzi", "pz", "Corsia 4 - C"],
       ["SCT-MED", "Scatola da imballo media", "pz", "Soppalco"], ["NAS-IMB", "Nastro da imballo 66 m", "pz", "Soppalco"]];
     A.forEach(([codice, nome, unita, ubicazione, note = ""], i) => D.articoli.push({ id: i + 1, codice, nome, unita, ubicazione, note, quantita: 0 }));
-    const ora = Date.now(), quando = (gg, hh) => { const d = new Date(ora - gg * 864e5); d.setHours(hh, tra(0, 59), 0, 0); if (+d > ora) d.setTime(ora - tra(15, 200) * 6e4); return +d; };
+    // la storia dura 170 giorni, ma non comincia prima del 2027: nei primi mesi si stringe tra capodanno e oggi
+    const ora = Date.now(), primo = +new Date(2027, 0, 1, 7), corta = ora - 170 * 864e5 < primo, fine = ora - 5 * 36e5;
+    const stretto = (gg) => Math.min(ora - 9e5, Math.max(+new Date(2027, 0, 1), primo + (170 - gg) / 170 * (fine - primo)));
+    const quando = (gg, hh) => { if (corta) { const s = stretto(gg) + tra(0, 9) * 6e4, d = new Date(s), h = d.getHours(); if (h < 7 || h > 17) d.setHours(8 + h % 10); return +d < ora - 9e5 ? +d : s; } const d = new Date(ora - gg * 864e5); d.setHours(hh, tra(0, 59), 0, 0); if (+d > ora) d.setTime(ora - tra(15, 200) * 6e4); return +d; };
     const F = []; // fatti in ordine di tempo: carichi e ordini evasi
     D.articoli.forEach((a) => { F.push({ t: quando(170, 8), a, q: tra(8, 20) * 10 }); for (let k = 0; k < 3; k++) F.push({ t: quando(tra(8, 150), tra(7, 11)), a, q: tra(3, 9) * 10 }); });
     const rif = ["Negozio centro", "Negozio online", "Riordino mensile", "Nuova esposizione", "Punto vendita stazione", "Cantiere Via Roma", "Riassortimento"], note = ["", "", "", "Consegna entro le 10", "Chiamare prima della consegna", "Separare i prodotti fragili"];
-    [160, 141, 127, 112, 98, 84, 71, 58, 46, 37, 25, 19, 12, 6, 2].forEach((gg) => F.push({ t: quando(gg, tra(9, 16)), ordine: true, gg }));
+    [160, 141, 127, 112, 98, 84, 71, 58, 46, 37, 25, 19, 12, 6, 2].filter((gg, i) => !corta || ora - primo > i * 6 * 864e5 || [141, 98, 71, 37, 12].includes(gg)).forEach((gg) => F.push({ t: quando(gg, tra(9, 16)), ordine: true, gg }));
     [0, 7, 11].forEach((i) => F.push({ t: quando(0, 7), a: D.articoli[i], q: 40 })); 
     F.sort((x, y) => x.t - y.t); let n = 0;
     const mov = (t, utente, a, tipo, quantita, ordine = "", nota = "") => D.movimenti.push({ id: ++D.seq, data: utc(t), utente, articolo_id: a.id, codice: a.codice, nome: a.nome, tipo, quantita, ordine, nota });
@@ -687,15 +690,15 @@ function makeDemo() {
     F.forEach((f) => {
       if (!f.ordine) { f.a.quantita += f.q; return mov(f.t, uno(["Matteo Riva", "Paola Ferri"]), f.a, "carico", f.q, "", "DDT " + tra(1200, 1990)); }
       const o = nuovo(f.t, "evaso", tra(3, 6), 40); if (!o) return;
-      if (f.gg === 71) return Object.assign(o, { stato: "annullato", chiuso: utc(f.t + 36e5), motivo: "Ordine inviato due volte" });
-      const t = f.t + tra(3, 20) * 36e5; o.chiuso = utc(t);
+      if (f.gg === 71) return Object.assign(o, { stato: "annullato", chiuso: utc(f.t + (corta ? 6e5 : 36e5)), motivo: "Ordine inviato due volte" });
+      const t = Math.min(ora - 6e5, f.t + tra(3, 20) * (corta ? 2e5 : 36e5)); o.chiuso = utc(t);
       o.righe.forEach((x) => { const a = art(x.articolo_id); a.quantita -= x.quantita; mov(t, "Matteo Riva", a, "scarico", x.quantita, o.numero, "Evasione ordine"); });
     });
     // fuori stagione: ventilatori e ombrelloni finiti; un articolo tutto richiesto negli ordini
-    [5, 11].forEach((id) => { const a = art(id); mov(ora - 40 * 864e5, "Matteo Riva", a, "scarico", a.quantita, "", "Fine stagione"); a.quantita = 0; });
-    const o1 = nuovo(ora - 26 * 36e5, "preparazione", 4, 24), lamp = art(3); lamp.quantita = 18;
-    mov(ora - 50 * 36e5, "Paola Ferri", lamp, "rettifica", -4, "", "Inventario: da 22 a 18");
-    const o2 = nuovo(ora - 5 * 36e5, "nuovo", 3, 24), o3 = nuovo(ora - 35 * 6e4, "nuovo", 5, 18);
+    [5, 11].forEach((id) => { const a = art(id); mov(corta ? stretto(20) : ora - 40 * 864e5, "Matteo Riva", a, "scarico", a.quantita, "", "Fine stagione"); a.quantita = 0; });
+    const o1 = nuovo(Math.max(ora - 26 * 36e5, corta ? fine : 0), "preparazione", 4, 24), lamp = art(3); lamp.quantita = 18;
+    mov(corta ? stretto(10) : ora - 50 * 36e5, "Paola Ferri", lamp, "rettifica", -4, "", "Inventario: da 22 a 18");
+    const o2 = nuovo(ora - 3 * 36e5, "nuovo", 3, 24), o3 = nuovo(ora - 35 * 6e4, "nuovo", 5, 18);
     o3.righe = o3.righe.filter((x) => x.articolo_id !== 3); const occ = impegnato(3); if (occ < 18) o3.righe.push({ id: ++D.seq, articolo_id: 3, codice: lamp.codice, nome: lamp.nome, unita: lamp.unita, quantita: 18 - occ });
     [o1, o2, o3].forEach((o, i) => Object.assign(o, { riferimento: ["Nuova esposizione", "Negozio centro", "Cantiere Via Roma"][i], note: ["", "Consegna entro le 10", "Separare i prodotti fragili"][i], data_richiesta: giorno(new Date(ora + (i + 1) * 864e5)) }));
     D.movimenti.sort((a, b) => (a.data < b.data ? -1 : 1)).forEach((m) => { m.id = ++D.seq; });
@@ -703,7 +706,7 @@ function makeDemo() {
   const salva = () => ls.set(KEY, JSON.stringify(D));
   function carica() {
     try { D = JSON.parse(ls.get(KEY)); } catch { D = null; }
-    if (!D || D.v !== 1) { semina(); return salva(); }
+    if (!D || D.v !== 2) { semina(); return salva(); }
     // riaperta un altro giorno: le date scorrono in avanti, le prove fatte restano
     const gg = Math.round((new Date(giorno() + "T12:00") - new Date(D.giorno + "T12:00")) / 864e5);
     if (gg > 0) {

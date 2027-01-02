@@ -126,14 +126,16 @@ const GG = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'], GGL = ['lunedì', 
 const corta = (s) => dt(s).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }), lunga = (s) => dt(s).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }), dmy = (s) => s.split('-').reverse().join('/');
 const min = (h) => { const [a, b] = h.split(':').map(Number); return a * 60 + b; }, ore = (n) => (Math.round(n * 10) / 10).toLocaleString('it-IT');
 const OGGI = () => iso(new Date()), COL = ['#e0a100', '#1f7fb8', '#4a4fb5', '#2f8f5b', '#b4532a', '#8a4fa0', '#59707a'];
+// l'esempio comincia dalla prima settimana intera del 2027
+const PRIMA = '2027-01-04', LUN = () => { const l = lunedi(OGGI()); return l < PRIMA ? PRIMA : l; }, GIO = () => OGGI() < PRIMA ? 0 : giorno(OGGI());
 const ASS = { ferie: 'Ferie', permesso: 'Permesso', malattia: 'Malattia', corso: 'Corso' };
 
 // ---------------- memoria: ogni esempio ha i suoi dati, in questo browser
-const KEY = 'demo-turni', MEM = {};
+const KEY = 'demo-turni-2027', MEM = {};
 const leggi = (k) => { try { return localStorage.getItem(k) ?? MEM[k] ?? null; } catch { return MEM[k] ?? null; } };
 const scrivi = (k, v) => { MEM[k] = v; try { localStorage.setItem(k, v); } catch { /* resta in memoria */ } };
 let tipo = leggi(KEY); if (!ESEMPI[tipo]) tipo = 'pulizie';
-let S, idx = {}, sett = lunedi(OGGI()), vista = 'turni', gsel = giorno(OGGI()), storia = [], chi = '', periodo = 's';
+let S, idx = {}, sett = LUN(), vista = 'turni', gsel = GIO(), storia = [], chi = '', periodo = 's';
 
 const T = (id) => S.turni.find((t) => t.id === id), P = (id) => S.gente.find((p) => p.id === id), nomeRuolo = (id) => S.ruoli.find((r) => r.id === id)?.nome || 'Tutti';
 const durata = (t) => { let m = min(t.a) - min(t.da); if (m <= 0) m += 1440; return Math.max(0, m - (t.pausa || 0)) / 60; };
@@ -183,7 +185,7 @@ function compila(w = sett) {
 const continuita = (p, x) => (diNotte(x.t) && (idx[p.id] || []).some((y) => y.d === piu(x.d, -1) && y.t.id === x.t.id) ? 1 : 0);
 
 function semina() {
-  const E = ESEMPI[tipo], oggi = OGGI(), w = lunedi(oggi); let i = Object.keys(ESEMPI).indexOf(tipo) * 4;
+  const E = ESEMPI[tipo], oggi = OGGI(), w = LUN(); let i = Object.keys(ESEMPI).indexOf(tipo) * 4;
   S = { v: 1, base: w, nome: E.nome, regole: { riposo: 11, max: 48, giorni: 6 }, ruoli: Object.entries(E.ruoli).map(([id, nome]) => ({ id, nome })), doc: Object.entries(E.doc).map(([id, nome]) => ({ id, nome })),
     turni: E.turni.map(([id, nome, da, a, pausa], n) => ({ id, nome, da, a, pausa, col: COL[n] })), gente: [], sedi: E.sedi.map(([nome, info, doc, f], n) => ({ id: 's' + n, nome, info, doc, fabb: f.map(([t, r, q, g], m) => ({ id: 'f' + m, t, r, n: q, g: D7[g] })) })), asg: {}, ass: [], inviati: {} };
   for (const [r, n, h, ...suoi] of E.gente) for (let j = 0; j < n; j++) {
@@ -192,11 +194,11 @@ function semina() {
     S.gente.push({ id: 'p' + S.gente.length, nome: NOMI[i++ % NOMI.length], ruoli: [r], ore: h - (j % 5 === 4 ? 10 : 0), tel: '', email: '', doc });
   }
   // un documento in scadenza e uno già scaduto, per far vedere gli avvisi
-  const conDoc = S.gente.filter((p) => Object.keys(p.doc).length); [[conDoc[1], 18], [conDoc[conDoc.length - 1], -6]].forEach(([p, g]) => { if (p) p.doc[Object.keys(p.doc)[0]] = piu(oggi, g); });
+  const conDoc = S.gente.filter((p) => Object.keys(p.doc).length); [[conDoc[1], 18], [conDoc[conDoc.length - 1], -6]].forEach(([p, g]) => { if (p) p.doc[Object.keys(p.doc)[0]] = g < 0 && piu(oggi, g) < '2027-01-01' ? '2027-01-01' : piu(oggi, g); });
   S.ass.push({ id: uid(), p: S.gente[2].id, tipo: 'ferie', da: piu(w, 7), a: piu(w, 13) }, { id: uid(), p: S.gente[S.gente.length - 2].id, tipo: 'permesso', da: piu(w, 9), a: piu(w, 9) });
-  compila(piu(w, -7)); compila(w);
+  if (w > PRIMA) compila(piu(w, -7)); compila(w);
   // qualcuno si ammala quando i turni sono già fatti: bisogna trovare chi lo sostituisce
-  const da = giorno(oggi) > 4 ? w : oggi, m = posti(w).find((x) => x.d >= da && S.asg[x.k] && !assente(S.asg[x.k], x.d));
+  const da = oggi < w || giorno(oggi) > 4 ? w : oggi, m = posti(w).find((x) => x.d >= da && S.asg[x.k] && !assente(S.asg[x.k], x.d));
   if (m) S.ass.push({ id: uid(), p: S.asg[m.k], tipo: 'malattia', da: m.d, a: piu(m.d, 2) });
   const v = posti(w).filter((x) => S.asg[x.k] && x.d > da); if (v[3]) delete S.asg[v[3].k];
 }
@@ -204,11 +206,11 @@ function carica() {
   S = null; try { S = JSON.parse(leggi(KEY + ':' + tipo)); } catch { /* riparte dall'esempio */ }
   if (!S || S.v !== 1) semina(); else {
     // riaperta settimane dopo: tutto scorre in avanti, le prove fatte restano
-    const n = nGiorni(S.base, lunedi(OGGI())); if (n > 0) {
-      S.asg = Object.fromEntries(Object.entries(S.asg).map(([k, v]) => [piu(k.slice(0, 10), n) + k.slice(10), v])); S.ass.forEach((a) => { a.da = piu(a.da, n); a.a = piu(a.a, n); }); S.gente.forEach((p) => { for (const d in p.doc) if (p.doc[d]) p.doc[d] = piu(p.doc[d], n); }); S.inviati = {}; S.base = lunedi(OGGI());
+    const n = nGiorni(S.base, LUN()); if (n > 0) {
+      S.asg = Object.fromEntries(Object.entries(S.asg).map(([k, v]) => [piu(k.slice(0, 10), n) + k.slice(10), v])); S.ass.forEach((a) => { a.da = piu(a.da, n); a.a = piu(a.a, n); }); S.gente.forEach((p) => { for (const d in p.doc) if (p.doc[d]) p.doc[d] = piu(p.doc[d], n); }); S.inviati = {}; S.base = LUN();
     }
   }
-  storia = []; sett = lunedi(OGGI()); gsel = giorno(OGGI()); chi = ''; salva();
+  storia = []; sett = LUN(); gsel = GIO(); chi = ''; salva();
 }
 const salva = () => scrivi(KEY + ':' + tipo, JSON.stringify(S));
 function cambia(fn, msg) { storia.push(JSON.stringify(S)); if (storia.length > 30) storia.shift(); const r = fn(); salva(); disegna(); if (msg) avviso(typeof msg === 'function' ? msg(r) : msg, true); }
@@ -220,7 +222,7 @@ const orario = (t) => `${t.da}-${t.a}`;
 const striscia = (t) => { const a = min(t.da) / 14.4, b = min(t.a) / 14.4, z = (l, w) => `<i style="left:${l}%;width:${w}%;background:${t.col}"></i>`; return `<span class="h24" aria-hidden="true">${b > a ? z(a, b - a) : z(a, 100 - a) + z(0, b)}</span>`; };
 const cella = (x, grande) => { const id = S.asg[x.k], p = id && P(id), av = id ? avvisi(id, x) : []; return `<button class="cel ${id ? av.length ? 'male' : '' : 'vuoto'}" data-a="scegli" data-k="${esc(x.k)}" aria-label="${esc(`${x.s.nome}, ${x.t.nome}, ${GGL[giorno(x.d)]}: ${p ? p.nome : 'scoperto'}${av.length ? ', ' + av.join(', ') : ''}`)}"><b>${p ? esc(p.nome) : 'Scoperto'}</b>${av.length ? `<small>${esc(grande ? av.join(', ') : av[0])}</small>` : ''}</button>`; };
 const testa = (t, sub, az = '') => `<div class="testa"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${az ? `<div class="azioni">${az}</div>` : ''}</div>`;
-const barraSett = () => `<div class="sett"><button data-a="sett" data-v="-7" aria-label="Settimana precedente">‹</button><b>${corta(sett)} - ${corta(piu(sett, 6))}</b><button data-a="sett" data-v="7" aria-label="Settimana successiva">›</button>${sett !== lunedi(OGGI()) ? '<button data-a="sett" data-v="0">Oggi</button>' : ''}</div>`;
+const barraSett = () => `<div class="sett"><button data-a="sett" data-v="-7"${sett <= PRIMA ? ' disabled style="opacity:.35"' : ''} aria-label="Settimana precedente">‹</button><b>${corta(sett)} - ${corta(piu(sett, 6))}</b><button data-a="sett" data-v="7" aria-label="Settimana successiva">›</button>${sett !== LUN() ? '<button data-a="sett" data-v="0">Oggi</button>' : ''}</div>`;
 const V = {
   turni() {
     const ps = posti(), co = ps.filter((x) => S.asg[x.k]), bad = co.filter((x) => avvisi(S.asg[x.k], x).length), sc = ps.length - co.length, ds = settimana(), oggi = OGGI();
@@ -308,7 +310,7 @@ function chiedi(tit, testo, si, fn) { apri(tit, `<p>${esc(testo)}</p>`, `<button
 const pulisci = () => { for (const k of Object.keys(S.asg)) if (!posto(k) || !P(S.asg[k])) delete S.asg[k]; };
 const A = {
   annulla, chiudi, vai(b) { vista = b.dataset.v; menu(false); disegna(); scrollTo(0, 0); }, altro() { menu(!$('nav').classList.contains('aperto')); },
-  sett(b) { sett = +b.dataset.v ? piu(sett, +b.dataset.v) : lunedi(OGGI()); disegna(); }, giorno(b) { gsel = +b.dataset.v; disegna(); },
+  sett(b) { sett = +b.dataset.v ? piu(sett, +b.dataset.v) : LUN(); disegna(); }, giorno(b) { gsel = +b.dataset.v; disegna(); },
   compila() { cambia(() => compila(), (n) => n ? `${n} ${n === 1 ? 'turno assegnato' : 'turni assegnati'}` : 'Nessun posto libero si può coprire rispettando le regole'); },
   copia() { cambia(() => { let n = 0; indice(); for (const x of posti()) { const id = S.asg[piu(x.d, -7) + x.k.slice(10)]; if (id && P(id) && !S.asg[x.k] && !avvisi(id, x).length) { S.asg[x.k] = id; n++; indice(); } } return n; }, (n) => n ? `${n} ${n === 1 ? 'turno copiato' : 'turni copiati'} dalla settimana scorsa` : 'Niente da copiare: i posti sono già coperti o chi c’era non è disponibile'); },
   svuota() { cambia(() => posti().forEach((x) => delete S.asg[x.k]), 'Settimana svuotata'); },
@@ -325,7 +327,7 @@ const A = {
   csv() { scarica(`turni-${sett}.csv`, csv(), 'text/csv;charset=utf-8'); }, stampa() { const v = vista; vista = 'turni'; disegna(); print(); vista = v; disegna(); },
   agg(b) { const l = b.dataset.l, id = uid(); cambia(() => S[l].push(l === 'turni' ? { id, nome: 'Nuovo turno', da: '08:00', a: '14:00', pausa: 0, col: COL[S.turni.length % COL.length] } : { id, nome: l === 'ruoli' ? 'Nuovo ruolo' : 'Nuovo documento' })); const i = $(`input[data-id="${id}"]`); i?.focus(); i?.select(); },
   togli(b) { const { l, id } = b.dataset; const uso = l === 'turni' ? S.sedi.some((s) => s.fabb.some((f) => f.t === id)) : l === 'ruoli' ? S.sedi.some((s) => s.fabb.some((f) => f.r === id)) || S.gente.some((p) => p.ruoli.includes(id)) : S.sedi.some((s) => s.doc.includes(id)); if (uso) return avviso('È usato in una sede o da una persona: toglilo prima da lì'); cambia(() => { S[l] = S[l].filter((x) => x.id !== id); }, 'Eliminato'); },
-  ricomincia() { chiedi('Ricomincia', 'Riportare questo esempio com’era all’inizio? Le prove fatte si perdono.', 'Ricomincia', () => { semina(); storia = []; sett = lunedi(OGGI()); gsel = giorno(OGGI()); salva(); disegna(); avviso('Esempio ripartito da capo'); }); }, si() { chiudi(); chiedi.fn?.(); },
+  ricomincia() { chiedi('Ricomincia', 'Riportare questo esempio com’era all’inizio? Le prove fatte si perdono.', 'Ricomincia', () => { semina(); storia = []; sett = LUN(); gsel = GIO(); salva(); disegna(); avviso('Esempio ripartito da capo'); }); }, si() { chiudi(); chiedi.fn?.(); },
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a]?.(b); else if (!e.target.closest('nav')) menu(false); });
 F.addEventListener('submit', (e) => {
@@ -345,7 +347,7 @@ function menu(on) { $('nav').classList.toggle('aperto', on); const b = $('#altro
 function disegna() {
   const f = document.activeElement?.closest?.('#vista,#barra') ? { ...document.activeElement.dataset } : null; indice();
   $('#nome').textContent = S.nome; $('#vista').innerHTML = V[vista]();
-  const n = posti(lunedi(OGGI())).filter((x) => !S.asg[x.k] || avvisi(S.asg[x.k], x).length).length;
+  const n = posti(LUN()).filter((x) => !S.asg[x.k] || avvisi(S.asg[x.k], x).length).length;
   $$('nav [data-v]').forEach((b) => { const on = b.dataset.v === vista; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   $('#altro').classList.toggle('on', ['sedi', 'ore', 'regole'].includes(vista)); $('#cont').hidden = !n; $('#cont').textContent = n;
   if (f?.a || f?.c) $$(f.a ? `[data-a="${f.a}"]` : `[data-c="${f.c}"]`).find((b) => ['k', 'id', 'v', 'l'].every((x) => b.dataset[x] === f[x]) && b.offsetParent)?.focus({ preventScroll: true });

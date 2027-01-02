@@ -159,7 +159,7 @@ function makeDemo() {
       Dolciario: ['Biscotti frollini 700g', 'Crema spalmabile 400g', 'Fette biscottate 315g', 'Cereali integrali 375g'],
       'Olio e condimenti': ['Olio EVO 1L', 'Aceto balsamico 500ml', 'Sale fino 1kg', 'Zucchero 1kg'],
     };
-    D = { v: 1, day: today(), settings: { company_name: 'Magazzino Demo', aisles_count: '20', mezzanine_enabled: '1', mezzanine_label: 'Soppalco', pallet_prefix: 'PD', pallet_next: '1', backup_keep_days: '30' },
+    D = { v: 2, day: today(), settings: { company_name: 'Magazzino Demo', aisles_count: '20', mezzanine_enabled: '1', mezzanine_label: 'Soppalco', pallet_prefix: 'PD', pallet_next: '1', backup_keep_days: '30' },
       users: [['admin', 'Amministratore', 'admin'], ['operatore1', 'Marco Rossi', 'operatore'], ['operatore2', 'Laura Bianchi', 'operatore'], ['terminale1', 'Terminale RF 1', 'operatore']]
         .map(([username, full_name, role], i) => ({ id: i + 1, username, full_name, role, pin: '1234', active: 1, last_seen: null })),
       products: [], pallets: [], stock: [], movements: [], seq: 1000 };
@@ -170,7 +170,8 @@ function makeDemo() {
     }
     [3, 11, 19].forEach((id) => { D.products[id - 1].min_colli = 900; });
     const now = new Date();
-    const ts = (ago, h) => { const d = new Date(now); d.setDate(d.getDate() - ago); d.setHours(h, rnd(0, 59), rnd(0, 59), 0); if (d > now) d.setTime(now - rnd(2, 240) * 60000); return stamp(d); };
+    const inizio = new Date(2027, 0, 1), giorni = Math.max(0, Math.floor((now - inizio) / 864e5)) + 1;
+    const ts = (ago, h) => { const d = new Date(now); d.setDate(d.getDate() - ago % giorni); d.setHours(h, rnd(0, 59), rnd(0, 59), 0); if (d > now) d.setTime(now - rnd(2, 240) * 60000); if (d < inizio) d.setTime(+inizio + 60000); return stamp(d); };
     const zones = Array.from({ length: 20 }, (_, i) => 'C' + p2(i + 1)), users = ['Marco Rossi', 'Laura Bianchi', 'Terminale RF 1'], M = [];
     const mv = (t, type, p, pallet_code, colli, from_zone, to_zone, user_name, device, note) => M.push({ ts: t, type, product_id: p ? p.id : null, product_code: p ? p.code : '', pallet_code, colli, from_zone, to_zone, user_name, device, note });
     for (let i = 1; i <= 163; i++) {
@@ -189,7 +190,7 @@ function makeDemo() {
   const save = () => ls.set(KEY, JSON.stringify(D));
   function load() {
     try { D = JSON.parse(ls.get(KEY)); } catch { D = null; }
-    if (!D || D.v !== 1) { seed(); return save(); }
+    if (!D || D.v !== 2) { seed(); return save(); }
     // riaperta un altro giorno: le date scorrono in avanti, le prove fatte restano
     const gap = Math.round((new Date(today() + 'T12:00') - new Date(D.day + 'T12:00')) / 864e5);
     if (gap > 0) {
