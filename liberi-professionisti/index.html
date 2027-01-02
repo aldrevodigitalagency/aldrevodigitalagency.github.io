@@ -250,7 +250,7 @@ const save=()=>{const j=JSON.stringify(S);MEM[KEY+':'+S.prof]=j;try{localStorage
 try{Object.keys(localStorage).filter(k=>/^agenda-conti(:|$)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
 // riaperta dopo giorni: gli appuntamenti passati risultano pagati, le spese fisse si registrano e le prove fatte restano
 function apri(k){prof=k;MEM[KEY]=k;try{localStorage.setItem(KEY,k)}catch(e){}S=null;try{S=JSON.parse(leggi(KEY+':'+k))}catch(e){}
- const t=today();if(!S||!Array.isArray(S.appts)||addD(S.base,100)<t||S.base>t)seed(k);
+ const t=today();if(!S||!Array.isArray(S.appts)||S.v!==2||addD(S.base,100)<t||S.base>t)seed(k);
  if(S.base<t){if(S.appts.length)S.ex.push(...speseFino(k,addD(S.base,1),t));S.scad.forEach(e=>{if(!e.fisco&&!e.fatto)while(e.date<t)e.date=addD(e.date,28)});S.base=t}
  S.appts.forEach(a=>{if(a.pag&&!a.paid&&a.date<t){a.paid=true;a.method=a.pag;a.paidOn=a.date;delete a.pag}});
  S.clients.forEach(c=>{if(c.email===undefined)c.email=c.name.toLowerCase().replace(/\s+/g,'.')+'@example.com'});
@@ -267,8 +267,9 @@ const orario=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const oraOra=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 const tinta=n=>{const i=S.serv.findIndex(s=>s.n===n);return 't'+(i<0?4:i%5)};
 const fisco=md=>{const t=today(),y=+t.slice(0,4);return(y+'-'+md>=t?y:y+1)+'-'+md};
-// l'esempio comincia da qui: niente dati di anni passati
-const INIZIO='2027-01-01';
+// la demo si apre sul 2027; dietro c'e lo storico degli ultimi mesi del 2026
+const INIZIO='2027-01-01',STORICO='2026-10-01';
+const dalloStorico=d=>d<STORICO?STORICO:d;
 const dalInizio=d=>d<INIZIO?INIZIO:d;
 // spese che tornano ogni mese, con il loro giorno
 const fisse=p=>[...p.ex,['Telefono e internet','Telefono e internet',29],['Commercialista','Commercialista',70]].map(([desc,cat,amount],i)=>({desc,cat,amount,g:[1,2,9,15,22][i]}));
@@ -279,13 +280,13 @@ function seed(k){
  const clients=names.map((n,i)=>({id:uid(),name:n,phone:'',email:n.toLowerCase().replace(' ','.')+'@example.com',note:({0:'Preferisce la mattina',4:'Chiede sempre la ricevuta',9:'Avvisare il giorno prima'})[i]||''}));
  // numeri sempre uguali per lo stesso giorno, cosi l'esempio e stabile
  let x=k.length*97+11;const rnd=n=>{x=(x*1103515245+12345)%2147483648;return Math.floor(x/65536)%n};
- const appts=[],gg=x=>Math.round((pd(x)-pd(t))/864e5),anno=t.slice(0,4)+'-01-01',inizio=Math.max(gg(INIZIO),Math.min(-190,gg(anno))),fm=gg(shiftM(ymOf(t),1)+'-01'),fine=gg(shiftM(ymOf(t),6)+'-01');
+ const appts=[],gg=x=>Math.round((pd(x)-pd(t))/864e5),anno=t.slice(0,4)+'-01-01',inizio=Math.max(gg(STORICO),Math.min(-190,gg(anno))),fm=gg(shiftM(ymOf(t),1)+'-01'),fine=gg(shiftM(ymOf(t),6)+'-01');
  for(let d=inizio;d<fine;d++){const day=addD(t,d),wd=pd(day).getDay();if(wd===0||['12-25','12-26','01-01'].includes(day.slice(5)))continue;
   let n=Math.max(0,p.din-1+rnd(3));if(p.din===1)n=rnd(5)<3?1:rnd(2);if(wd===6)n=Math.min(n,2);if(d>=fm)n=Math.round(n*Math.max(.25,.8-(d-fm)/170));if(d===0)n=Math.max(n,p.din>2?4:2);
   let m=540+rnd(3)*30;const visti=new Set();
   for(let i=0;i<n;i++){const sv=p.services[[0,0,1,2,3,0,1,4,2][rnd(9)]%p.services.length];if(m<840&&m+sv.dur>800)m=870;if(m+sv.dur>1200)break;
    let j=rnd(d<-75?14:12);while(visti.has(j))j=(j+1)%12;visti.add(j);const c=clients[j];
-   const aperto=rnd(9)===0,past=day<t||d===0&&i%2===0&&m+sv.dur<=oraOra(),paid=past&&!(d<0&&d>-24&&aperto),met=METHODS[[0,1,1,2,3][rnd(5)]];
+   const aperto=rnd(9)===0,past=day<t||d===0&&i%2===0&&m+sv.dur<=oraOra(),paid=past&&!(d<0&&d>-24&&day>=INIZIO&&aperto),met=METHODS[[0,1,1,2,3][rnd(5)]];
    appts.push({id:uid(),client:c.id,service:sv.n,date:day,time:orario(m),dur:sv.dur,price:sv.price,paid,method:paid?met:'',paidOn:paid?day:'',note:'',...(past||aperto?{}:{pag:met})});
    m=Math.ceil((m+sv.dur)/15)*15+[0,15,15,30,60][rnd(5)]}}
  const ex=speseFino(k,addD(t,inizio),t);
@@ -294,7 +295,7 @@ function seed(k){
  const scad=[['Assicurazione professionale',9,210,'Altro'],['Rinnovo dominio e email',4,35,'Software e abbonamenti'],['Saldo del commercialista',17,120,'Commercialista'],['Corso di aggiornamento',40,150,'Formazione']].map(([desc,d,amount,cat])=>({id:uid(),desc,date:addD(t,d),amount,cat,fatto:false}));
  [['Saldo e primo acconto tasse','06-30'],['Secondo acconto tasse','11-30']].forEach(([desc,md])=>scad.push({id:uid(),desc,date:fisco(md),amount:0,cat:'',fisco:true,fatto:false}));
  const mese0=somma(appts.filter(a=>ymOf(a.date)===ymOf(t)));
- S={prof:k,base:t,biz:'',clients,appts,ex,prev,scad,serv:sv.map(s=>({id:uid(),...s})),goal:Math.ceil(mese0*1.08/100)*100,set:{coef:p.coef,ali:5,inps:p.inps},sel:t,tab:'oggi',month:ymOf(t)};
+ S={v:2,prof:k,base:t,biz:'',clients,appts,ex,prev,scad,serv:sv.map(s=>({id:uid(),...s})),goal:Math.ceil(mese0*1.08/100)*100,set:{coef:p.coef,ali:5,inps:p.inps},sel:t,tab:'oggi',month:ymOf(t)};
  save();
 }
 
@@ -359,7 +360,7 @@ function griglia(days){const tutti=days.flatMap(delGiorno);const h0=Math.min(8,.
  <div class="leg">${S.serv.map(s=>`<span><i class="pt ${tinta(s.n)}"></i>${esc(s.n)}</span>`).join('')}<span>✓ pagato</span><span><b class="bz">€</b> da incassare</span></div>`}
 function mese(sel){const ym=ymOf(sel),a=lun(ym+'-01'),n=Math.ceil((((pd(ym+'-01').getDay()+6)%7)+new Date(+ym.slice(0,4),+ym.slice(5),0).getDate())/7)*7;
  return `<div class="ms">${[1,2,3,4,5,6,0].map(i=>`<span>${WD[i]}</span>`).join('')}${[...Array(n)].map((_,i)=>{const d=addD(a,i),l=delGiorno(d);return `<button type="button" data-day="${d}" class="${ymOf(d)!==ym?'fu ':''}${d===today()?'td ':''}${d===sel?'on':''}" aria-label="${esc(longDate(d))}, ${contaApp(l.length)}"><b>${pd(d).getDate()}</b>${l.length?`<i>${l.length}</i>`:''}${l.slice(0,2).map(x=>`<em class="${tinta(x.service)}">${esc(x.time)} ${esc(cl(x.client)?.name||'')}</em>`).join('')}${l.length>2?`<em class="piu">+ altri ${l.length-2}</em>`:''}</button>`}).join('')}</div>`}
-V.agenda=()=>{const sel=S.sel,v=vista(),start=dalInizio(lun(sel)),days=[...Array(7)].map((_,i)=>addD(start,i)),list=delGiorno(sel);
+V.agenda=()=>{const sel=S.sel,v=vista(),start=sel>=INIZIO?dalInizio(lun(sel)):lun(sel),days=[...Array(7)].map((_,i)=>addD(start,i)),list=delGiorno(sel);
  const per=v==='giorno'?list:v==='sett'?days.flatMap(delGiorno):S.appts.filter(a=>ymOf(a.date)===ymOf(sel));
  const elenco=l=>`<ol class="sched">${l.map(a=>apRow(a)).join('')||'<li>'+empty('Giornata libera','Aggiungi un appuntamento con il pulsante +.')+'</li>'}</ol>`;
  return `<h1>${esc(v==='giorno'?longDate(sel):v==='sett'?shortDate(start)+' - '+shortDate(days[6]):cap(mLabel(ymOf(sel))))}</h1><p class="sub">${contaApp(per.length)} · ${eur0(somma(per))} · ${Math.round(somma(per,'dur')/60)} ore</p>
@@ -370,7 +371,7 @@ V.agenda=()=>{const sel=S.sel,v=vista(),start=dalInizio(lun(sel)),days=[...Array
  :mese(sel)+`<div class="gg"><h3>${esc(longDate(sel))}</h3>${elenco(list)}</div>`}`};
 
 function giornata(l){const o=oraOra();return `<div class="list"><ol class="gio">${l.map(a=>{const ora=a.date===today()&&minuti(a.time)<=o&&o<minuti(a.time)+a.dur,due=isDue(a);return `<li class="${ora?'adesso':''}"><time>${esc(a.time)}</time><i class="pt ${tinta(a.service)}"></i><span><b>${esc(cl(a.client)?.name||'Senza nome')}</b><p>${ora?'In corso · ':''}${esc(a.service)}</p></span>${a.paid?`<span class="chip ok">${eur0(a.price)}</span>`:due?`<button type="button" class="sm" data-pay="${esc(a.id)}">Incassa ${eur0(a.price)}</button>`:`<button type="button" class="sm" data-eap="${esc(a.id)}">Apri</button>`}</li>`}).join('')}</ol></div>`}
-function grafico(ym){const c=ymOf(today()),p=shiftM(ym<c?ym:c,-5),da=p<ymOf(INIZIO)?ymOf(INIZIO):p,data=[...Array(6)].map((_,i)=>shiftM(da,i)).map(m=>[m,incMonth(m),prevMese(m),exMonth(m)+spesePrev(m)]),max=Math.max(1,...data.map(d=>Math.max(d[1]+d[2],d[3]))),h=n=>(n/max*100).toFixed(1)+'%';
+function grafico(ym){const c=ymOf(today()),p=shiftM(c,-3),q=ym<p?ym:p,da=q<ymOf(STORICO)?ymOf(STORICO):q,data=[...Array(6)].map((_,i)=>shiftM(da,i)).map(m=>[m,incMonth(m),prevMese(m),exMonth(m)+spesePrev(m)]),max=Math.max(1,...data.map(d=>Math.max(d[1]+d[2],d[3]))),h=n=>(n/max*100).toFixed(1)+'%';
  return `<div class="card"><div class="chart">${data.map(([m,a,f,b])=>`<div class="col"><div class="pr"><span class="pl" style="height:${h(a+f)}" title="Incassato ${eur0(a)}, previsto ${eur0(f)}"><i class="pv" style="flex:${f}"></i><i class="a" style="flex:${a}"></i></span><i class="b" style="height:${h(b)}" title="Spese ${eur0(b)}"></i></div><span>${esc(mLabel(m,true).replace('.',''))}<br><b>${eur0(a+f)}</b></span></div>`).join('')}</div><div class="legend"><span><i style="background:var(--grad)"></i>Incassato</span><span><i class="pv"></i>Previsto</span><span><i style="background:var(--mut);opacity:.45"></i>Spese</span></div></div>`}
 const quando=d=>{const n=Math.round((pd(d)-pd(today()))/864e5);return n<0?(n===-1?'scaduta ieri':'scaduta da '+-n+' giorni'):n===0?'oggi':n===1?'domani':'tra '+n+' giorni'};
 V.oggi=()=>{const t=today(),o=oraOra(),h=new Date().getHours(),l=delGiorno(t),ym=ymOf(t);
@@ -400,7 +401,7 @@ function clList(){const f=S.clients.map(c=>[c,clientStats(c.id)]).filter(([c,s])
  return f.length?`<div class="list">${f.map(([c,st])=>`<button type="button" class="li" data-cl="${esc(c.id)}"><span class="av">${esc(initials(c.name))}</span><span class="tx"><b>${esc(c.name)}</b><p>${st.next?'Prossimo: '+esc(shortDate(st.next.date))+' '+esc(st.next.time):st.ult?'Ultima volta: '+esc(shortDate(st.ult.date)):'Nessun appuntamento'}</p></span>${st.due?`<span class="chip due">deve ${eur0(st.due)}</span>`:`<span class="amt" style="font-size:15px">${eur0(st.paid)}</span>`}</button>`).join('')}</div>`:empty('Nessun risultato',q?'Prova con un altro nome.':'Qui non c\u2019è nessuno in questo elenco.')}
 V.clienti=()=>`<h1>${esc(P().tp)}</h1><p class="sub">${S.clients.length} in rubrica</p><input class="search" id="q" type="search" aria-label="Cerca" placeholder="Cerca per nome, telefono o email" value="${esc(q)}" autocomplete="off"><div class="ag"><div class="seg" role="group" aria-label="Filtra">${Object.entries(FIL).map(([k,[l,f]])=>`<button type="button" data-fil="${k}" class="${k===fil?'on':''}" aria-pressed="${k===fil}">${l}</button>`).join('')}</div></div><div id="clist" style="margin-top:12px">${clList()}</div>`;
 
-const mnav=()=>`<div class="mnav"><button type="button" data-m="-1"${S.month<=ymOf(INIZIO)?" disabled":""} aria-label="Mese precedente">‹</button><b>${esc(mLabel(S.month))}</b><button type="button" data-m="1" aria-label="Mese successivo">›</button></div>`;
+const mnav=()=>`<div class="mnav"><button type="button" data-m="-1"${S.month<=S.appts.reduce((m,a)=>ymOf(a.date)<m?ymOf(a.date):m,ymOf(today()))?" disabled":""} aria-label="Mese precedente">‹</button><b>${esc(mLabel(S.month))}</b><button type="button" data-m="1" aria-label="Mese successivo">›</button></div>`;
 function barsHTML(rows){const max=Math.max(1,...rows.map(r=>r[1]));return `<div class="card bars">${rows.map(([l,v])=>`<div class="bar"><span>${esc(l)}</span><span class="tr"><i style="width:${(v/max*100).toFixed(1)}%"></i></span><em>${eur0(v)}</em></div>`).join('')}</div>`}
 
 V.incassi=()=>{const ym=S.month;const paid=S.appts.filter(a=>a.paid&&ymOf(a.paidOn||a.date)===ym).sort((a,b)=>(b.paidOn||b.date).localeCompare(a.paidOn||a.date));
@@ -621,7 +622,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data
  else if(d.cl){const c=cl(d.cl);if(c)clDetail(c)}
  else if(d.msg){const[k,i]=d.msg.split(':');msgForm(k,i)}
  else if(d.vis){S.vis=d.vis;render()}
- else if(d.sp){const v=vista(),n=+d.sp;S.sel=dalInizio(!n?today():v==='mese'?shiftM(ymOf(S.sel),n)+'-01':addD(S.sel,n*(v==='sett'?7:1)));render()}
+ else if(d.sp){const v=vista(),n=+d.sp;S.sel=dalloStorico(!n?today():v==='sett'&&n<0&&S.sel>=INIZIO&&lun(S.sel)<INIZIO?'2026-12-31':v==='mese'?shiftM(ymOf(S.sel),n)+'-01':addD(S.sel,n*(v==='sett'?7:1)));render()}
  else if(d.fil){fil=d.fil;render()}
  else if(d.col){const m=Math.min(1380,Math.max(0,Math.floor((e.clientY-t.getBoundingClientRect().top)/30)*30+d.h0*60));apForm(null,null,{date:d.col,time:orario(m)})}
  else if(d.epr){const p=S.prev.find(x=>x.id===d.epr);if(p)prForm(p)}
