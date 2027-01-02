@@ -159,7 +159,7 @@ function makeDemo() {
       Dolciario: ['Biscotti frollini 700g', 'Crema spalmabile 400g', 'Fette biscottate 315g', 'Cereali integrali 375g'],
       'Olio e condimenti': ['Olio EVO 1L', 'Aceto balsamico 500ml', 'Sale fino 1kg', 'Zucchero 1kg'],
     };
-    D = { v: 2, day: today(), settings: { company_name: 'Magazzino Demo', aisles_count: '20', mezzanine_enabled: '1', mezzanine_label: 'Soppalco', pallet_prefix: 'PD', pallet_next: '1', backup_keep_days: '30' },
+    D = { v: 3, day: today(), settings: { company_name: 'Magazzino Demo', aisles_count: '20', mezzanine_enabled: '1', mezzanine_label: 'Soppalco', pallet_prefix: 'PD', pallet_next: '1', backup_keep_days: '30' },
       users: [['admin', 'Amministratore', 'admin'], ['operatore1', 'Marco Rossi', 'operatore'], ['operatore2', 'Laura Bianchi', 'operatore'], ['terminale1', 'Terminale RF 1', 'operatore']]
         .map(([username, full_name, role], i) => ({ id: i + 1, username, full_name, role, pin: '1234', active: 1, last_seen: null })),
       products: [], pallets: [], stock: [], movements: [], seq: 1000 };
@@ -170,12 +170,12 @@ function makeDemo() {
     }
     [3, 11, 19].forEach((id) => { D.products[id - 1].min_colli = 900; });
     const now = new Date();
-    const inizio = new Date(2027, 0, 1), giorni = Math.max(0, Math.floor((now - inizio) / 864e5)) + 1;
+    const inizio = new Date(2026, 9, 1), giorni = Math.max(0, Math.floor((now - inizio) / 864e5)) + 1;
     const ts = (ago, h) => { const d = new Date(now); d.setDate(d.getDate() - ago % giorni); d.setHours(h, rnd(0, 59), rnd(0, 59), 0); if (d > now) d.setTime(now - rnd(2, 240) * 60000); if (d < inizio) d.setTime(+inizio + 60000); return stamp(d); };
     const zones = Array.from({ length: 20 }, (_, i) => 'C' + p2(i + 1)), users = ['Marco Rossi', 'Laura Bianchi', 'Terminale RF 1'], M = [];
     const mv = (t, type, p, pallet_code, colli, from_zone, to_zone, user_name, device, note) => M.push({ ts: t, type, product_id: p ? p.id : null, product_code: p ? p.code : '', pallet_code, colli, from_zone, to_zone, user_name, device, note });
     for (let i = 1; i <= 163; i++) {
-      const wait = i > 160, zone = wait ? null : rand() < 0.06 ? 'SOP' : pick(zones), code = 'PD' + String(i).padStart(6, '0'), t = wait ? ts(0, 8) : ts(rnd(0, 13), rnd(6, 18));
+      const wait = i > 160, zone = wait ? null : rand() < 0.06 ? 'SOP' : pick(zones), code = 'PD' + String(i).padStart(6, '0'), t = wait ? ts(0, 8) : ts(rnd(0, 75), rnd(6, 18));
       const p = pick(D.products), colli = wait || rand() < 0.7 ? p.colli_per_pedana : rnd(5, p.colli_per_pedana - 1);
       D.pallets.push({ id: i, code, zone, slot: wait ? null : `${p2(rnd(1, 30))}-${pick(['A', 'B', 'C', 'D'])}`, status: 'ATTIVA', notes: '', created_at: t, updated_at: t });
       D.stock.push({ id: ++D.seq, product_id: p.id, pallet_id: i, zone: null, slot: null, colli, updated_at: t });
@@ -183,14 +183,14 @@ function makeDemo() {
       if (!wait && rand() < 0.15) { const q = pick(D.products); if (q.id !== p.id) D.stock.push({ id: ++D.seq, product_id: q.id, pallet_id: i, zone: null, slot: null, colli: rnd(4, 20), updated_at: t }); }
     }
     D.settings.pallet_next = '164';
-    for (let i = 0; i < 90; i++) { const p = pick(D.products); mv(ts(rnd(0, 13), rnd(7, 17)), 'SCARICO', p, 'PD' + String(rnd(1, 160)).padStart(6, '0'), rnd(4, 40), pick(zones), null, pick(users), pick(['Postazione 2', 'Terminale RF']), 'Ordine cliente'); }
-    for (let i = 0; i < 20; i++) mv(ts(rnd(0, 10), rnd(7, 17)), 'SPOSTAMENTO', null, 'PD' + String(rnd(1, 160)).padStart(6, '0'), rnd(30, 90), pick(zones), pick(zones), pick(users), 'Terminale RF', 'Riordino corsie');
+    for (let i = 0; i < 260; i++) { const p = pick(D.products); mv(ts(i < 9 ? 0 : rnd(1, 92), rnd(7, 17)), 'SCARICO', p, 'PD' + String(rnd(1, 160)).padStart(6, '0'), rnd(4, 40), pick(zones), null, pick(users), pick(['Postazione 2', 'Terminale RF']), 'Ordine cliente'); }
+    for (let i = 0; i < 70; i++) mv(ts(i < 3 ? 0 : rnd(1, 90), rnd(7, 17)), 'SPOSTAMENTO', null, 'PD' + String(rnd(1, 160)).padStart(6, '0'), rnd(30, 90), pick(zones), pick(zones), pick(users), 'Terminale RF', 'Riordino corsie');
     M.sort((a, b) => cmp(a.ts, b.ts)).forEach((m) => { m.id = ++D.seq; D.movements.push(m); });
   }
   const save = () => ls.set(KEY, JSON.stringify(D));
   function load() {
     try { D = JSON.parse(ls.get(KEY)); } catch { D = null; }
-    if (!D || D.v !== 2) { seed(); return save(); }
+    if (!D || D.v !== 3) { seed(); return save(); }
     // riaperta un altro giorno: le date scorrono in avanti, le prove fatte restano
     const gap = Math.round((new Date(today() + 'T12:00') - new Date(D.day + 'T12:00')) / 864e5);
     if (gap > 0) {
